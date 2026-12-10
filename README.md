@@ -1,66 +1,73 @@
-**简体中文** · [English](README.en.md)
+**English** · [简体中文](README.zh-CN.md)
 
-# PixelForge · 像素特效工厂
+# PixelForge · Pixel effects workshop
 
-离线制作像素游戏特效：挑选模板、调整配方，在同一条确定性时间轴上预览并导出透明素材。
+Make pixel effects offline: choose a template, tune a recipe, and preview or export transparent assets from the same deterministic timeline.
 
-<img src="assets/readme/hero.svg" width="100%" alt="PixelForge · 像素特效工厂">
+<img src="assets/readme/hero.svg" width="100%" alt="PixelForge · Pixel effects workshop">
+
+<p align="center">
+  <a href="https://linyeanshu.github.io/pixelforge/"><img src="https://img.shields.io/badge/%E2%96%B6%20Play%20Live%20Demo-GitHub%20Pages-0ea5e9?style=for-the-badge" alt="Launch PixelForge Live Demo"></a>
+</p>
+
+> **Try it instantly in your browser (zero install):** [https://linyeanshu.github.io/pixelforge/](https://linyeanshu.github.io/pixelforge/)
+
 
 [![CI](https://github.com/LINYEANSHU/pixelforge/actions/workflows/ci.yml/badge.svg)](https://github.com/LINYEANSHU/pixelforge/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-54775a.svg)](LICENSE)
 
-## Windows 桌面版
+## Windows desktop app
 
-**[下载 Windows x64 便携版（ZIP）](https://github.com/LINYEANSHU/pixelforge/releases/download/windows-v1.0.0/pixelforge-windows-x64.zip)**
+**[Download for Windows x64 (portable ZIP)](https://github.com/LINYEANSHU/pixelforge/releases/download/windows-v1.0.0/pixelforge-windows-x64.zip)**
 
-完整解压 ZIP，再双击应用文件夹中的 `PixelForge.exe`。打开后选择一个模板，暂停并拖动时间轴，点击「单帧 PNG」导出透明素材。
+Extract the entire ZIP, then double-click `PixelForge.exe` inside the app folder. Choose a template, pause and scrub the timeline, then export a transparent PNG frame.
 
-<img src="assets/readme/windows-desktop.webp" width="100%" alt="PixelForge Windows 桌面版的模板库、烈焰爆裂预览和导出面板">
+<img src="assets/readme/windows-desktop.webp" width="100%" alt="PixelForge for Windows showing the template library, a fire-burst preview, and export controls">
 
 <details>
-<summary>展开浏览器的桌面和手机界面</summary>
+<summary>Show the desktop and mobile browser layouts</summary>
 
-<img src="assets/readme/current-desktop.png" width="100%" alt="PixelForge 浏览器版的桌面编辑界面">
+<img src="assets/readme/current-desktop.png" width="100%" alt="PixelForge editor in a desktop browser">
 
-<img src="assets/readme/current-mobile.png" width="390" alt="PixelForge 浏览器版的手机编辑界面">
+<img src="assets/readme/current-mobile.png" width="390" alt="PixelForge editor in a mobile browser">
 
 </details>
 
-## 浏览器版
+## Run in your browser
 
-需要 Node.js 18+，无需安装依赖：
+Use Node.js 18+; no dependency installation is needed:
 
 ```sh
 node server.js 8347
 ```
 
-访问 `http://127.0.0.1:8347`。Windows 也可双击 `启动PixelForge.bat`；直接打开 `index.html` 或 [单文件版本](dist/pixelforge-standalone.html) 可离线使用。自动启动使用隔离的浏览器配置并禁用 GPU；主预览采用 CPU 光栅化。
+Open `http://127.0.0.1:8347`. On Windows, double-click `启动PixelForge.bat`. You can also open `index.html` or the [standalone build](dist/pixelforge-standalone.html) offline. Automatic launch uses a separate browser profile with GPU disabled; the main preview uses CPU rasterization.
 
-首次使用：选择一个模板 → 调整强度、时长或色板 → 暂停并拖动时间轴 → 导出单帧 PNG。
+First result: select a template → tune intensity, duration or palette → pause and scrub → export a PNG frame.
 
-## 从配方到素材
+## Recipe to asset
 
-- **29 个模板，8 类效果**：爆炸、火焰、闪电、魔法、烟雾/天气、水冰、命中与 UI 反馈。
-- **三种编辑入口**：模板参数、保留锁定项的一键变体、双语文字配方。文字配方使用离线词典和规则，只理解受支持的描述，不调用在线模型。
-- **可复现时间轴**：种子和帧决定结果；预览、逐帧定位与导出共用求值路径，以 `t = k/60` 采样。
-- **最多四层组合**：每层可设置时间窗、偏移与缩放；配方可收藏、撤销和导入导出。
-- **本地项目存档**：保存并恢复配方、编辑草稿、参数锁和预览帧。
-- **攻击测试**：在预览选项中选择单次攻击或二连击，观察两次命中特效重叠时的表现。
-- **手机也能编辑**：预览、模板和参数顺排；暂停后只在状态变化时重绘，字段随模板与撤销同步更新。
+- **29 templates in eight categories**: explosions, fire, lightning, magic, smoke/weather, water/ice, hits and UI feedback.
+- **Three ways to edit**: parameters, randomized variants that respect locks, and bilingual text recipes. Text recipes use an offline dictionary and rules for supported descriptions, with no online model.
+- **A reproducible timeline**: seed and frame determine the result. Preview, seeking and export share the same evaluation path, sampled at `t = k/60`.
+- **Up to four layers**: independent time windows, offsets and scale; favorites, undo and recipe import/export.
+- **Local project save**: restore the recipe, editor drafts, parameter locks and preview frame.
+- **Attack test**: select a single or double strike in Preview Options to see how effects overlap across hits.
+- **A usable phone layout**: preview, templates and parameters stack vertically. Paused frames redraw only after changes; displayed fields stay in sync with templates and undo.
 
-## 导出
+## Export
 
-| 格式 | 用途 |
+| Format | Output |
 |---|---|
-| 单帧 PNG | 当前帧，保留透明通道 |
-| PNG 序列 ZIP | 帧图片与 `timeline.json` |
-| Sprite Sheet | 多页 PNG 与 Aseprite 兼容 JSON |
-| APNG | 透明动画 PNG |
-| 配方 JSON | 保存种子、图层和参数，稍后复现 |
+| PNG frame | Current frame with transparency |
+| PNG sequence ZIP | Frames and `timeline.json` |
+| Sprite Sheet | Paged PNGs and Aseprite-compatible JSON |
+| APNG | Transparent animated PNG |
+| Recipe JSON | Seed, layers and parameters for later reproduction |
 
-导出支持进度与取消。HTTP 模式使用 Worker；`file://` 使用 CPU 主线程分片，避免离线 Worker 加载失败。循环不重复首尾帧，精灵表超出页尺寸时分页。
+Export reports progress and supports cancellation. HTTP mode uses a Worker; `file://` uses chunked CPU work on the main thread to avoid offline Worker-loading failures. Loops omit the duplicate endpoint, and oversized sheets split into pages.
 
-## 验证与开发
+## Verify and develop
 
 ```sh
 node tests/run-tests.cjs
@@ -68,18 +75,18 @@ node --test tests/project.test.cjs
 node build.cjs
 ```
 
-现有套件 18 项通过，覆盖确定性、预览/导出像素一致、透明通道、分页、配方往返、取消和长循环。`build.cjs` 重建单文件版本。最近交互验证包含手机预览、字段同步及实际 PNG 下载；没有把特定机器帧率当作通用性能承诺。
+The 18-test suite covers determinism, preview/export pixel agreement, alpha, paging, recipe round trips, cancellation and long loops. The build command regenerates the standalone file. Recent UI checks include phone previews, field synchronization and a real PNG download; machine-specific frame rates are not universal performance claims.
 
-在 Windows x64 上使用 Node.js 24，从仓库根目录运行 [`node desktop/build.cjs`](desktop/build.cjs) 可重新打包桌面版，产物位于 `desktop/dist/`。
+To package the desktop app, run [`node desktop/build.cjs`](desktop/build.cjs) from the repository root on Windows x64 with Node.js 24. Output goes to `desktop/dist/`.
 
-预览与导出耗时取决于画布、粒子预算和帧数。实验性 WebGL 后端未接入主 UI；本轮未运行 GPU 基准。GIF 和视频导出尚未实现。
+Rendering cost depends on dimensions, particle budget and frame count. The experimental WebGL backend is not connected to the main UI and was not benchmarked in this update. GIF and video export are not implemented.
 
-## 文档与许可
+## Documentation and license
 
-[导出格式](docs/导出格式.md) · [许可清单](docs/LICENSES.md) · [第三方说明](NOTICE)
+[Export format](docs/导出格式.md) · [License inventory](docs/LICENSES.md) · [Third-party notices](NOTICE)
 
-项目代码使用 [MIT](LICENSE)。设计概念参考来源及其归属保留在 `NOTICE`。
+Project code is [MIT](LICENSE). Design references and their attribution remain in `NOTICE`.
 
-## 贡献者
+## Contributors
 
 - [LINYEANSHU](https://github.com/LINYEANSHU)
