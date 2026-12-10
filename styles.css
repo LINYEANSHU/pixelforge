@@ -85,6 +85,26 @@ body {
 .fav-item .del { flex: none; background: transparent; border: 0; min-width: 32px; min-height: 32px; }
 
 /* ---------- 预览区 ---------- */
+#preview-bar {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap; padding: 6px 12px;
+  background: var(--bg1); border-bottom: 1px solid var(--line);
+}
+.pb-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pb-right { margin-left: auto; }
+.bg-switch {
+  display: inline-flex; background: var(--bg0); border: 1px solid var(--line);
+  border-radius: 5px; padding: 2px; gap: 2px;
+}
+.bg-btn {
+  background: transparent; border: 1px solid transparent; border-radius: 3px;
+  color: var(--dim); padding: 2px 7px; font-size: 11px;
+}
+.bg-btn:hover { color: var(--fg); border-color: var(--line); }
+.bg-btn.on { background: var(--acc); color: #241b10; border-color: var(--acc); font-weight: 600; }
+.accent-btn { border-color: var(--acc); color: var(--acc); }
+.accent-btn:hover { background: var(--acc); color: #241b10; }
+#btn-sfx.on { border-color: var(--ok); color: var(--ok); background: #263829; }
 #preview-wrap {
   flex: 1 1 auto; position: relative; min-height: 0;
   display: flex; align-items: center; justify-content: center;
@@ -94,6 +114,7 @@ body {
 }
 #preview {
   image-rendering: pixelated;
+  cursor: pointer;
   box-shadow: 0 10px 40px rgba(0,0,0,.4);
 }
 #hud {
@@ -175,6 +196,42 @@ input[type="checkbox"] { accent-color: var(--acc); }
   border: 1px solid var(--line);
 }
 .swatch.on { outline: 2px solid var(--acc); }
+.swatch.custom-color {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  overflow: hidden; font-size: 11px; font-weight: 700; color: #fff;
+  text-shadow: 0 1px 2px #000c; border-style: dashed; border-color: var(--acc);
+}
+.swatch.custom-color input[type="color"] {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0; cursor: pointer; border: 0; padding: 0;
+}
+
+/* 4-up 变体对比 */
+.variant-compare {
+  margin-top: 8px; padding: 6px; background: var(--bg0);
+  border: 1px solid var(--line); border-radius: 5px;
+}
+.vc-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 6px; margin-bottom: 6px;
+}
+.vc-actions { display: flex; gap: 4px; }
+.vc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.vc-card {
+  padding: 2px; background: var(--bg2); border: 1px solid var(--line); border-radius: 4px;
+  cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  transition: border-color .12s, transform .1s;
+}
+.vc-card:hover { border-color: var(--acc); transform: translateY(-1px); }
+.vc-card.on { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc); }
+.vc-card img {
+  width: 100%; height: auto; aspect-ratio: 1; display: block;
+  image-rendering: pixelated; background: #0a0c10; border-radius: 2px;
+}
+.vc-card .vc-meta {
+  font-size: 10px; color: var(--dim); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; max-width: 100%; font-family: Consolas, monospace;
+}
 
 /* 解析结果 */
 #parse-result { margin-top: 6px; }
@@ -189,6 +246,14 @@ input[type="checkbox"] { accent-color: var(--acc); }
 .parse-ok { color: var(--ok); font-size: 11px; }
 
 /* 组合器 */
+.combo-presets { margin: 2px 0 8px; }
+.combo-preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 4px; }
+.combo-preset {
+  text-align: left; padding: 5px 7px; font-size: 11px; background: var(--bg0);
+  border: 1px solid var(--line); border-radius: 5px; color: var(--fg);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.combo-preset:hover { border-color: var(--acc); color: var(--acc); }
 .slot { background: var(--bg0); border: 1px solid var(--line); border-radius: 5px; padding: 6px; margin: 5px 0; }
 .slot .row { margin: 3px 0; }
 .slot select, .slot input { font-size: 11px; }
@@ -281,6 +346,8 @@ input[type="range"] { touch-action: pan-y; }
   .cats { gap: 6px; margin-bottom: 12px; }
   .cat { min-height: 34px; padding: 6px 10px; border-radius: 8px; font-size: 12px; }
   #timeline { padding: 10px; }
+  #preview-bar { padding: 6px 10px; }
+  .pb-right { margin-left: 0; }
   .tl-row { flex-wrap: wrap; gap: 8px; }
   #scrub-wrap { order: 2; flex: 1 0 70%; height: 28px; }
   #frame-label { order: 3; min-width: 68px; }

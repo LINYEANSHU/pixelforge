@@ -20,7 +20,6 @@
     <div class="preview-options-body">
     <label class="tgl"><input type="checkbox" id="tgl-shake" checked> <span data-i18n="top.shake">震屏</span></label>
     <label class="tgl"><input type="checkbox" id="tgl-flash"> <span data-i18n="top.reduceFlash">抑制剧烈闪烁</span></label>
-    <label class="tgl"><input type="checkbox" id="tgl-stage"> <span data-i18n="top.stage">测试场</span></label>
     <label class="tgl" for="stage-mode">
       <span data-i18n="top.attackPattern">攻击模式</span>
       <select id="stage-mode">
@@ -28,8 +27,6 @@
         <option value="double" data-i18n="top.doubleStrike">二连击</option>
       </select>
     </label>
-    <button id="btn-stage-play" class="mini" data-i18n="top.attackTest" data-i18n-title="top.attackTestTip" title="播放一次攻击：前摇→命中→后摇">▶ 攻击测试</button>
-    <span id="stage-progress" class="dim small" hidden></span>
     <button id="btn-hud" class="mini">HUD</button>
     </div>
     </details>
@@ -54,8 +51,25 @@
 
   <!-- 中：预览 -->
   <section id="center">
+    <div id="preview-bar">
+      <div class="pb-group">
+        <span class="lbl" data-i18n="bg.label">背景</span>
+        <div id="bg-switch" class="bg-switch" role="group" aria-label="Backdrop">
+          <button type="button" class="mini bg-btn on" data-bg="dark" aria-pressed="true" data-i18n="bg.dark" data-i18n-title="bg.darkTip">暗色</button>
+          <button type="button" class="mini bg-btn" data-bg="checker" aria-pressed="false" data-i18n="bg.checker" data-i18n-title="bg.checkerTip">透明格</button>
+          <button type="button" class="mini bg-btn" data-bg="light" aria-pressed="false" data-i18n="bg.light" data-i18n-title="bg.lightTip">亮色</button>
+          <button type="button" class="mini bg-btn" data-bg="grid" aria-pressed="false" data-i18n="bg.grid" data-i18n-title="bg.gridTip">网格</button>
+        </div>
+      </div>
+      <div class="pb-group pb-right">
+        <label class="tgl"><input type="checkbox" id="tgl-stage"> <span data-i18n="top.stage">测试场</span></label>
+        <button id="btn-stage-play" class="mini accent-btn" data-i18n="top.attackTest" data-i18n-title="top.attackTestTip" title="播放所选攻击模式 (T)">▶ 攻击测试</button>
+        <span id="stage-progress" class="dim small" hidden></span>
+        <button id="btn-sfx" type="button" class="mini" aria-pressed="false" data-i18n="sfx.off" data-i18n-title="sfx.tip" title="切换复古合成音效（默认静音）">🔇 音效</button>
+      </div>
+    </div>
     <div id="preview-wrap">
-      <canvas id="preview" aria-label="PixelForge 特效预览"></canvas>
+      <canvas id="preview" aria-label="PixelForge 特效预览" data-i18n-title="preview.clickTip" title="点击画布重播特效（开启测试场时触发攻击测试）"></canvas>
       <div id="hud" class="hidden"></div>
       <div id="nameplate"><b id="np-name">—</b><span id="np-desc" class="dim"></span></div>
     </div>
@@ -101,7 +115,7 @@
         <div class="row seed-row">
           <span class="lbl" data-i18n="param.seed">种子</span>
           <input type="number" id="seed" value="1">
-          <button id="btn-dice" class="mini" title="🎲">🎲</button>
+          <button id="btn-dice" class="mini" data-i18n-title="param.diceTip" title="随机种子 (D)">🎲</button>
           <label class="tgl"><input type="checkbox" id="loop-tgl"> <span data-i18n="param.loop">循环</span></label>
         </div>
         <div class="row seed-row">
@@ -116,21 +130,24 @@
           <input type="number" id="budget" value="1000" min="64" max="4000" step="50" data-i18n-title="param.budgetTip" title="活动粒子上限">
         </div>
         <div class="row">
-          <button id="btn-variant" class="primary" data-i18n="param.variant">🎲 一键变体</button>
+          <button id="btn-variant" class="primary" data-i18n="param.variant" data-i18n-title="param.variantTip" title="生成新变体 (V)">🎲 一键变体</button>
+          <button id="btn-variant-grid" type="button" class="mini" data-i18n="param.variantGrid" data-i18n-title="param.variantGridTip" title="并排生成 4 个可视化变体缩略图">🎲×4 对比</button>
           <select id="variant-style" data-i18n-title="param.variantStyleTip" title="变体幅度">
             <option value="subtle" data-i18n="variant.subtle">轻微</option>
             <option value="normal" selected data-i18n="variant.normal">标准</option>
             <option value="wild" data-i18n="variant.wild">狂野</option>
           </select>
-          <button id="btn-undo" class="mini" data-i18n="param.undo" data-i18n-title="param.undoTip" title="撤销">↶ 撤销</button>
+          <button id="btn-undo" class="mini" data-i18n="param.undo" data-i18n-title="param.undoTip" title="撤销 (Ctrl+Z)">↶ 撤销</button>
           <button id="btn-fav" class="mini" data-i18n-title="param.favTip" title="收藏当前配方">☆</button>
         </div>
+        <div id="variant-compare" class="variant-compare hidden"></div>
       </div>
     </details>
 
     <details id="combo-box">
       <summary><span data-i18n="panel.combo">组合器</span> <span class="dim small" data-i18n="panel.comboNote">（最多 4 层）</span></summary>
       <div class="inner">
+        <div id="combo-presets" class="combo-presets"></div>
         <div id="combo-slots"></div>
         <div class="row">
           <button id="btn-combo-apply" class="primary" data-i18n="combo.apply">应用组合</button>
@@ -153,6 +170,11 @@
         <div class="row">
           <button id="exp-batch" class="exp" data-i18n="export.batch">批量导出分类</button>
           <button id="exp-recipe" class="exp" data-i18n="export.recipe">配方 JSON</button>
+        </div>
+        <div class="row">
+          <button id="exp-share" type="button" class="exp" data-i18n="export.share" data-i18n-title="export.shareTip">复制分享链接</button>
+          <button id="imp-recipe" type="button" class="exp" data-i18n="export.importRecipe" data-i18n-title="export.importRecipeTip">导入配方 JSON</button>
+          <input type="file" id="imp-recipe-file" accept=".json,application/json" hidden>
         </div>
         <div class="row small-row">
           <span class="lbl" data-i18n="export.maxPage">帧页上限</span>

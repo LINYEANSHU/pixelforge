@@ -27,6 +27,9 @@
     stageOn: false,
     stageMode: 'single',
     stageT: -1,          // -1 = 未触发
+    stageSfxMask: 0,     // 当前攻击测试已触发音效的击打位掩码
+    backdrop: 'dark',    // dark | checker | light | grid
+    sfxOn: false,        // 复古合成音效（默认静音）
     reduceFlash: false,
     shake: true,
     hudOn: false,
@@ -38,6 +41,8 @@
   if (!Array.isArray(S.favs)) S.favs = [];
   S.favs = S.favs.filter(f => f && typeof f.label === 'string' && f.config && typeof f.config === 'object');
   let previewDirty = true;
+  let exampleIdx = 0;
+  let variantCompareItems = null;
 
   const R = new PF.CpuRaster(256);
   const offCanvas = document.createElement('canvas');
@@ -47,6 +52,179 @@
   let compositeImage = offCtx.createImageData(R.size, R.size);
   const shakeOffset = [0, 0];
   const renderOptions = {};
+
+  /* ---------- 4 模式预览背景缓存 ---------- */
+  let checkerPattern = null;
+  let gridPattern = null;
+  function getBackdropPattern(kind) {
+    if (kind === 'checker') {
+      if (!checkerPattern) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 24;
+        const g = c.getContext('2d');
+        g.fillStyle = '#6c727e';
+        g.fillRect(0, 0, 24, 24);
+        g.fillStyle = '#8d94a2';
+        g.fillRect(0, 0, 12, 12);
+        g.fillRect(12, 12, 12, 12);
+        checkerPattern = dctx.createPattern(c, 'repeat');
+      }
+      return checkerPattern;
+    }
+    if (kind === 'grid') {
+      if (!gridPattern) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 32;
+        const g = c.getContext('2d');
+        g.fillStyle = '#1b221e';
+        g.fillRect(0, 0, 32, 32);
+        g.fillStyle = '#202924';
+        g.fillRect(0, 0, 16, 16);
+        g.fillRect(16, 16, 16, 16);
+        g.strokeStyle = '#2e3b33';
+        g.lineWidth = 1;
+        g.strokeRect(0.5, 0.5, 31, 31);
+        g.fillStyle = '#3d4f43';
+        g.fillRect(0, 0, 2, 2);
+        gridPattern = dctx.createPattern(c, 'repeat');
+      }
+      return gridPattern;
+    }
+    return null;
+  }
+  function drawBackdrop(ctx, w, h) {
+    if (S.backdrop === 'checker') {
+      ctx.fillStyle = getBackdropPattern('checker') || '#787e8a';
+      ctx.fillRect(0, 0, w, h);
+    } else if (S.backdrop === 'light') {
+      ctx.fillStyle = '#e6eaf0';
+      ctx.fillRect(0, 0, w, h);
+    } else if (S.backdrop === 'grid') {
+      ctx.fillStyle = getBackdropPattern('grid') || '#1b221e';
+      ctx.fillRect(0, 0, w, h);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(223,180,123,0.16)';
+      ctx.lineWidth = 1;
+      const cx = (w * 0.5) | 0;
+      const cy = (h * 0.5) | 0;
+      ctx.beginPath();
+      ctx.moveTo(cx + 0.5, 0); ctx.lineTo(cx + 0.5, h);
+      ctx.moveTo(0, cy + 0.5); ctx.lineTo(w, cy + 0.5);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#0a0c10';
+      ctx.fillRect(0, 0, w, h);
+    }
+  }
+
+  /* ---------- 纯 Web Audio 复古程序化音效（零外部音频，默认静音） ---------- */
+  let audioCtx = null;
+  let noiseBuf = null;
+  let lastSfxMs = 0;
+  function ensureAudio() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    if (!noiseBuf) {
+      const len = audioCtx.sampleRate;
+      noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
+    return audioCtx;
+  }
+  function currentSfxCategory() {
+    if (S.isCombo && S.config.items && S.config.items.length) {
+      const first = PF.TEMPLATES[S.config.items[0].config.template];
+      return first ? first.category : 'explosion';
+    }
+    const def = PF.TEMPLATES[S.config.template];
+    return def ? def.category : 'explosion';
+  }
+  function playSfx(category) {
+    if (!S.sfxOn) return;
+    const nowMs = performance.now();
+    if (nowMs - lastSfxMs < 110) return;
+    lastSfxMs = nowMs;
+    try {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const cat = category || currentSfxCategory();
+      const t = ctx.currentTime;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.2, t);
+      master.connect(ctx.destination);
+
+      const addNoise = (dur, filterType, fStart, fEnd, vol) => {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuf;
+        const flt = ctx.createBiquadFilter();
+        flt.type = filterType;
+        flt.frequency.setValueAtTime(fStart, t);
+        if (fEnd && fEnd !== fStart) flt.frequency.exponentialRampToValueAtTime(Math.max(40, fEnd), t + dur);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        src.connect(flt); flt.connect(g); g.connect(master);
+        src.start(t); src.stop(t + dur + 0.02);
+      };
+      const addTone = (type, fStart, fEnd, dur, vol, delay) => {
+        const st = t + (delay || 0);
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(fStart, st);
+        if (fEnd && fEnd !== fStart) osc.frequency.exponentialRampToValueAtTime(Math.max(20, fEnd), st + dur);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol, st);
+        g.gain.exponentialRampToValueAtTime(0.001, st + dur);
+        osc.connect(g); g.connect(master);
+        osc.start(st); osc.stop(st + dur + 0.02);
+      };
+
+      if (cat === 'explosion') {
+        addTone('triangle', 135, 30, 0.36, 0.9);
+        addNoise(0.44, 'lowpass', 1500, 160, 0.8);
+      } else if (cat === 'fire') {
+        addNoise(0.36, 'bandpass', 420, 1150, 0.65);
+        addTone('triangle', 105, 52, 0.28, 0.45);
+      } else if (cat === 'lightning') {
+        const osc = ctx.createOscillator();
+        osc.type = 'square';
+        const steps = [1380, 560, 1180, 320, 740, 190];
+        steps.forEach((f, i) => osc.frequency.setValueAtTime(f, t + i * 0.032));
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.42, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+        osc.connect(g); g.connect(master);
+        osc.start(t); osc.stop(t + 0.26);
+        addNoise(0.22, 'highpass', 2200, 900, 0.55);
+      } else if (cat === 'magic') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          addTone('triangle', f, f * 1.015, 0.22, 0.35, i * 0.045);
+        });
+      } else if (cat === 'smoke') {
+        addNoise(0.36, 'lowpass', 620, 160, 0.45);
+      } else if (cat === 'water') {
+        addTone('sine', 280, 860, 0.16, 0.55);
+        addNoise(0.22, 'bandpass', 1900, 900, 0.45);
+      } else if (cat === 'hit') {
+        addTone('sawtooth', 580, 82, 0.12, 0.65);
+        addNoise(0.11, 'bandpass', 1800, 420, 0.65);
+      } else {
+        addTone('square', 784, 784, 0.09, 0.28, 0);
+        addTone('triangle', 1175, 1175, 0.16, 0.42, 0.065);
+      }
+    } catch (e) { /* 浏览器禁止或无 AudioContext 时静默忽略 */ }
+  }
+  function updateSfxButton() {
+    const btn = $('btn-sfx');
+    if (!btn) return;
+    btn.textContent = S.sfxOn ? T('sfx.on') : T('sfx.off');
+    btn.classList.toggle('on', S.sfxOn);
+    btn.setAttribute('aria-pressed', String(S.sfxOn));
+  }
 
   function toast(msg, err) {
     const el = $('toast');
@@ -71,6 +249,7 @@
     if (offCanvas.width !== R.size || offCanvas.height !== R.size) offCanvas.width = offCanvas.height = R.size;
     S.t = frame / PF.FPS;
     S.stageT = -1;
+    S.stageSfxMask = 0;
     fitDisplay();
     renderNow();   // 立即出画面（后台节流下 rAF 可能延迟）
     return true;
@@ -136,9 +315,10 @@
       cell.title = I18N.tplDesc(def) || I18N.tplName(def);
       cell.onclick = () => {
         pushUndo();
+        hideVariantCompare();
         S.config = { template: id, params: {}, seed: PF.rng.randomSeed(), loop: def.loop, budget: +$('budget').value || 1000, canvasSize: +$('canvas-size').value };
         S.locks = {};
-        if (buildEffect()) { buildParams(); buildGrid(); updateNameplate(); }
+        if (buildEffect()) { buildParams(); buildGrid(); updateNameplate(); playSfx(); }
       };
       grid.appendChild(cell);
     }
@@ -222,9 +402,42 @@
           el.title = o;
           el.setAttribute('aria-label', I18N.paramLabel(s.label) + ': ' + o);
           el.setAttribute('aria-pressed', String(o === cur));
-          el.onclick = () => { S.config.params[s.key] = o; applyParamLive(); buildParams(); };
+          el.onclick = () => { pushUndo(); S.config.params[s.key] = o; applyParamLive(); buildParams(); };
           sw.appendChild(el);
         }
+        /* 自定义 Hex 拾色器：直连 PF.palette.resolveRamp(hex) 一键染色 */
+        const isHex = typeof cur === 'string' && /^#[0-9a-fA-F]{3,6}$/.test(cur);
+        const expandHex = h => h.length === 4 ? ('#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]) : h;
+        const initHex = isHex ? expandHex(cur) : PF.intToHex(PF.palette.resolveRamp(cur).sample(0.55));
+        const customWrap = document.createElement('label');
+        customWrap.className = 'swatch custom-color' + (isHex ? ' on' : '');
+        customWrap.style.background = isHex ? rampSwatch(initHex) : 'conic-gradient(#ff4d4d,#ffc83e,#4ade80,#38bdf8,#a855f7,#ff4d4d)';
+        customWrap.title = T('param.customColorTip') + (isHex ? ' (' + initHex + ')' : '');
+        const customIcon = document.createElement('span');
+        customIcon.setAttribute('aria-hidden', 'true');
+        customIcon.textContent = isHex ? '●' : '+';
+        const picker = document.createElement('input');
+        picker.type = 'color';
+        picker.value = initHex;
+        picker.setAttribute('aria-label', T('param.customColorTip'));
+        let customUndoPushed = false;
+        picker.oninput = () => {
+          if (!customUndoPushed) { pushUndo(); customUndoPushed = true; }
+          const hex = picker.value;
+          S.config.params[s.key] = hex;
+          customWrap.style.background = rampSwatch(hex);
+          customWrap.title = T('param.customColorTip') + ' (' + hex + ')';
+          customIcon.textContent = '●';
+          sw.querySelectorAll('.swatch').forEach(b => {
+            const active = b === customWrap;
+            b.classList.toggle('on', active);
+            if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', String(active));
+          });
+          applyParamLive();
+        };
+        picker.onchange = () => { customUndoPushed = false; };
+        customWrap.append(customIcon, picker);
+        sw.appendChild(customWrap);
         row.append(lock, name, sw);
       } else if (s.type === 'bool') {
         const cb = document.createElement('input');
@@ -268,9 +481,26 @@
     S.t = f / 60;
     renderNow();
   }
+  function restartPreview(withSfx) {
+    S.t = 0;
+    S.stageT = -1;
+    S.stageSfxMask = 0;
+    S.playing = true;
+    $('btn-play').textContent = '⏸';
+    renderNow();
+    if (withSfx) playSfx();
+  }
+  function triggerAttackTest() {
+    S.stageOn = true;
+    $('tgl-stage').checked = true;
+    S.stageT = 0;
+    S.stageSfxMask = 0;
+    S.t = 0;
+    renderNow();
+  }
   $('btn-prev').onclick = () => stepFrame(-1);
   $('btn-next').onclick = () => stepFrame(1);
-  $('btn-restart').onclick = () => { S.t = 0; S.stageT = -1; renderNow(); };
+  $('btn-restart').onclick = () => restartPreview(true);
   $('speed').onchange = e => { S.speed = +e.target.value; };
   $('scrub').oninput = e => {
     S.playing = false;
@@ -278,19 +508,37 @@
     S.t = (+e.target.value) / 60;
     renderNow();       // 拖动即渲染，不等下一帧 rAF
   };
+  /* 点击预览画布：立即施放 / 重播（测试场模式下触发攻击测试） */
+  disp.onclick = () => {
+    if (S.stageOn) triggerAttackTest();
+    else restartPreview(true);
+  };
 
-  /* ---------- 顶栏开关 ---------- */
-  $('tgl-shake').onchange = e => { S.shake = e.target.checked; previewDirty = true; };
-  $('tgl-flash').onchange = e => { S.reduceFlash = e.target.checked; previewDirty = true; };
-  $('tgl-stage').onchange = e => { S.stageOn = e.target.checked; if (S.stageOn) S.stageT = -1; previewDirty = true; };
-  $('stage-mode').onchange = e => { S.stageMode = e.target.value; S.stageT = -1; previewDirty = true; };
-  $('btn-stage-play').onclick = () => {
-    S.stageOn = true;
-    $('tgl-stage').checked = true;
-    S.stageT = 0;
-    S.t = 0;
+  /* ---------- 预览栏与顶栏开关 ---------- */
+  $('bg-switch').onclick = e => {
+    const btn = e.target.closest('.bg-btn');
+    if (!btn) return;
+    const mode = btn.dataset.bg;
+    if (!mode || S.backdrop === mode) return;
+    S.backdrop = mode;
+    $('bg-switch').querySelectorAll('.bg-btn').forEach(b => {
+      const on = b.dataset.bg === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    previewDirty = true;
     renderNow();
   };
+  $('btn-sfx').onclick = () => {
+    S.sfxOn = !S.sfxOn;
+    updateSfxButton();
+    if (S.sfxOn) playSfx();
+  };
+  $('tgl-shake').onchange = e => { S.shake = e.target.checked; previewDirty = true; };
+  $('tgl-flash').onchange = e => { S.reduceFlash = e.target.checked; previewDirty = true; };
+  $('tgl-stage').onchange = e => { S.stageOn = e.target.checked; if (S.stageOn) { S.stageT = -1; S.stageSfxMask = 0; } previewDirty = true; };
+  $('stage-mode').onchange = e => { S.stageMode = e.target.value; S.stageT = -1; S.stageSfxMask = 0; previewDirty = true; };
+  $('btn-stage-play').onclick = () => triggerAttackTest();
   $('btn-hud').onclick = () => { S.hudOn = !S.hudOn; $('hud').classList.toggle('hidden', !S.hudOn); previewDirty = true; };
 
   /* ---------- 文字配方 ---------- */
@@ -347,18 +595,22 @@
       canvasSize: +$('canvas-size').value,
     };
     S.locks = {};
+    hideVariantCompare();
     $('loop-tgl').checked = S.config.loop;
-    if (buildEffect()) { buildParams(); buildGrid(); updateNameplate(); }
+    if (buildEffect()) { buildParams(); buildGrid(); updateNameplate(); playSfx(); }
   };
   $('btn-examples').onclick = () => {
     const ex = I18N.examples();
-    $('recipe-input').value = ex[(Math.random() * ex.length) | 0];
+    if (!ex.length) return;
+    $('recipe-input').value = ex[exampleIdx % ex.length];
+    exampleIdx = (exampleIdx + 1) % ex.length;
+    $('btn-parse').click();
   };
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
   /* ---------- 种子/循环/画布/预算 ---------- */
-  $('seed').onchange = e => { pushUndo(); S.config.seed = +e.target.value | 0; if (buildEffect()) updateNameplate(); };
-  $('btn-dice').onclick = () => { pushUndo(); S.config.seed = PF.rng.randomSeed(); $('seed').value = S.config.seed; if (buildEffect()) updateNameplate(); };
+  $('seed').onchange = e => { pushUndo(); S.config.seed = +e.target.value | 0; if (buildEffect()) { updateNameplate(); playSfx(); } };
+  $('btn-dice').onclick = () => { pushUndo(); S.config.seed = PF.rng.randomSeed(); $('seed').value = S.config.seed; if (buildEffect()) { updateNameplate(); playSfx(); } };
   $('loop-tgl').onchange = e => {
     pushUndo();
     S.config.loop = e.target.checked;
@@ -368,7 +620,72 @@
   $('canvas-size').onchange = e => { pushUndo(); S.config.canvasSize = +e.target.value; if (buildEffect()) { buildParams(); updateNameplate(); } };
   $('budget').onchange = e => { pushUndo(); S.config.budget = +e.target.value | 0; if (buildEffect()) updateNameplate(); };
 
-  /* ---------- 变体 / 撤销 / 收藏 ---------- */
+  /* ---------- 变体 / 4-Up 对比 / 撤销 / 收藏 ---------- */
+  function renderConfigThumb(cfg) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 72;
+    const ctx = c.getContext('2d');
+    const r2 = new PF.CpuRaster(72);
+    try {
+      const copy = Object.assign({}, cfg, { canvasSize: 72 });
+      const eff = PF.makeEffect(copy);
+      eff.renderFrame(Math.min(eff.frameCount() - 1, Math.round(eff.thumbTime() * 60)), r2);
+      const out = r2.composite(null, true);
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(out), 72, 72), 0, 0);
+    } catch (e) { /* 缩略图失败不阻断 */ }
+    return c.toDataURL();
+  }
+  function hideVariantCompare() {
+    variantCompareItems = null;
+    const box = $('variant-compare');
+    if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+  }
+  function renderVariantCompare(keepItems) {
+    if (S.isCombo) { toast(T('toast.comboNoVariant'), true); hideVariantCompare(); return; }
+    const box = $('variant-compare');
+    const style = $('variant-style').value;
+    if (!keepItems || !variantCompareItems) {
+      variantCompareItems = [];
+      for (let i = 0; i < 4; i++) {
+        const cfg = PF.variant.mutateStyled(S.config, S.locks, style);
+        variantCompareItems.push({ cfg, thumb: renderConfigThumb(cfg) });
+      }
+    }
+    box.classList.remove('hidden');
+    box.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'vc-head';
+    head.innerHTML = '<span class="dim small">' + esc(T('param.variantCompareTitle')) + '</span><div class="vc-actions">' +
+      '<button type="button" class="mini vc-reroll" title="' + esc(T('param.variantRefreshTip')) + '">↻</button>' +
+      '<button type="button" class="mini vc-close" title="' + esc(T('param.variantCloseTip')) + '">✕</button></div>';
+    head.querySelector('.vc-reroll').onclick = () => renderVariantCompare(false);
+    head.querySelector('.vc-close').onclick = () => hideVariantCompare();
+    box.appendChild(head);
+    const grid = document.createElement('div');
+    grid.className = 'vc-grid';
+    variantCompareItems.forEach((item, idx) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'vc-card' + (S.config.seed === item.cfg.seed && S.config.template === item.cfg.template ? ' on' : '');
+      const colorTag = item.cfg.params && item.cfg.params.color ? String(item.cfg.params.color) : ('#' + (idx + 1));
+      card.innerHTML = '<img alt="" width="72" height="72" src="' + item.thumb + '"><span class="vc-meta">' + esc(colorTag) + '</span>';
+      card.title = '#' + (idx + 1) + ' · seed ' + item.cfg.seed;
+      card.onclick = () => {
+        pushUndo();
+        S.config = JSON.parse(JSON.stringify(item.cfg));
+        S.config.canvasSize = +$('canvas-size').value;
+        S.config.budget = +$('budget').value || 1000;
+        if (buildEffect()) {
+          buildParams();
+          updateNameplate();
+          playSfx();
+          grid.querySelectorAll('.vc-card').forEach((el, j) => el.classList.toggle('on', j === idx));
+        }
+      };
+      grid.appendChild(card);
+    });
+    box.appendChild(grid);
+  }
   $('btn-variant').onclick = () => {
     if (S.isCombo) { toast(T('toast.comboNoVariant'), true); return; }
     pushUndo();
@@ -376,8 +693,9 @@
     S.config = PF.variant.mutateStyled(S.config, S.locks, style);
     $('seed').value = S.config.seed;
     $('loop-tgl').checked = !!S.config.loop;
-    if (buildEffect()) { buildParams(); updateNameplate(); }
+    if (buildEffect()) { buildParams(); updateNameplate(); playSfx(); }
   };
+  $('btn-variant-grid').onclick = () => renderVariantCompare(false);
   function pushUndo() {
     S.undo.push(JSON.stringify(S.config));
     if (S.undo.length > 60) S.undo.shift();
@@ -385,7 +703,9 @@
   $('btn-undo').onclick = () => {
     const j = S.undo.pop();
     if (!j) { toast(T('toast.nothingToUndo')); return; }
+    const prevTpl = S.config.template;
     S.config = JSON.parse(j);
+    if (S.config.items || S.config.template !== prevTpl) hideVariantCompare();
     $('seed').value = S.config.seed || 1;
     $('loop-tgl').checked = !!S.config.loop;
     if (buildEffect()) { buildParams(); buildGrid(); updateNameplate(); }
@@ -409,16 +729,117 @@
       el.onclick = ev => {
         if (ev.target.classList.contains('del')) { S.favs.splice(i, 1); saveFavs(); renderFavs(); return; }
         pushUndo();
+        hideVariantCompare();
         S.config = JSON.parse(JSON.stringify(f.config));
-        if (buildEffect()) { buildParams(); buildGrid(); updateNameplate(); }
+        if (S.config.items) syncComboSlotsFromConfig(S.config);
+        if (buildEffect()) { buildParams(); buildGrid(); buildComboUI(); updateNameplate(); playSfx(); }
       };
       box.appendChild(el);
     });
   }
 
   /* ---------- 组合器 ---------- */
+  const COMBO_PRESETS = [
+    {
+      id: 'boss_ultimate',
+      layers: [
+        { tpl: 'teleport_warp', start: 0, dur: 1.1, x: 0, y: 0, scale: 1.15 },
+        { tpl: 'lightning_strike', start: 0.45, dur: 1.3, x: 0, y: -0.05, scale: 1.05 },
+        { tpl: 'magic_explosion', start: 0.65, dur: 2.0, x: 0, y: 0, scale: 1.15 },
+        { tpl: 'crit_hit', start: 0.7, dur: 1.0, x: 0, y: 0, scale: 1.1 },
+      ],
+    },
+    {
+      id: 'flame_slash',
+      layers: [
+        { tpl: 'dash_trail', start: 0, dur: 0.75, x: -0.12, y: 0.05, scale: 1.0 },
+        { tpl: 'slash_arc', start: 0.15, dur: 0.9, x: 0, y: 0, scale: 1.1 },
+        { tpl: 'fire_burst', start: 0.35, dur: 1.5, x: 0.1, y: -0.05, scale: 0.95 },
+        { tpl: 'fire_whirl', start: 0.65, dur: 1.6, x: 0.12, y: 0.1, scale: 0.85 },
+      ],
+    },
+    {
+      id: 'holy_awakening',
+      layers: [
+        { tpl: 'heal_glow', start: 0, dur: 2.0, x: 0, y: 0.05, scale: 1.0 },
+        { tpl: 'holy_smite', start: 0.35, dur: 1.9, x: 0, y: 0, scale: 1.0 },
+        { tpl: 'levelup_pillar', start: 0.55, dur: 1.8, x: 0, y: 0, scale: 1.05 },
+        { tpl: 'pickup_sparkle', start: 1.1, dur: 0.9, x: 0, y: -0.15, scale: 1.1 },
+      ],
+    },
+    {
+      id: 'storm_strike',
+      layers: [
+        { tpl: 'frost_nova', start: 0, dur: 1.2, x: 0, y: 0.05, scale: 1.0 },
+        { tpl: 'chain_lightning', start: 0.25, dur: 1.5, x: 0, y: -0.05, scale: 1.0 },
+        { tpl: 'ice_shatter', start: 0.55, dur: 1.4, x: 0.05, y: 0, scale: 1.05 },
+        { tpl: 'hit_impact', start: 0.55, dur: 0.7, x: 0.05, y: 0, scale: 1.0 },
+      ],
+    },
+  ];
   const comboState = { items: [null, null, null, null] };
+  function syncComboSlotsFromConfig(cfg) {
+    const ids = Object.keys(PF.TEMPLATES);
+    for (let i = 0; i < 4; i++) {
+      const layer = cfg && cfg.items && cfg.items[i];
+      if (layer && layer.config && PF.TEMPLATES[layer.config.template]) {
+        comboState.items[i] = {
+          tpl: layer.config.template,
+          start: Number.isFinite(layer.start) ? layer.start : 0,
+          dur: Number.isFinite(layer.dur) ? layer.dur : PF.TEMPLATES[layer.config.template].duration,
+          x: Array.isArray(layer.off) && Number.isFinite(layer.off[0]) ? layer.off[0] : 0,
+          y: Array.isArray(layer.off) && Number.isFinite(layer.off[1]) ? layer.off[1] : 0,
+          scale: Number.isFinite(layer.scale) ? layer.scale : 1,
+          on: true,
+        };
+      } else {
+        comboState.items[i] = { tpl: ids[0], start: 0, dur: 2, x: 0, y: 0, scale: 1, on: false };
+      }
+    }
+  }
+  function buildComboPresets() {
+    const box = $('combo-presets');
+    if (!box) return;
+    box.innerHTML = '<div class="lbl">' + esc(T('combo.presets')) + '</div>';
+    const grid = document.createElement('div');
+    grid.className = 'combo-preset-grid';
+    for (const p of COMBO_PRESETS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'combo-preset';
+      const label = T('combo.preset.' + p.id);
+      btn.textContent = label;
+      btn.title = p.layers.map(l => I18N.tplName(PF.TEMPLATES[l.tpl])).join(' + ');
+      btn.onclick = () => {
+        const ids = Object.keys(PF.TEMPLATES);
+        const items = [];
+        for (let i = 0; i < 4; i++) {
+          const l = p.layers[i];
+          if (l && PF.TEMPLATES[l.tpl]) {
+            comboState.items[i] = { tpl: l.tpl, start: l.start, dur: l.dur, x: l.x, y: l.y, scale: l.scale, on: true };
+            items.push({
+              config: { template: l.tpl, params: {}, seed: PF.rng.randomSeed(), loop: PF.TEMPLATES[l.tpl].loop },
+              start: l.start, dur: l.dur, off: [l.x, l.y], scale: l.scale,
+            });
+          } else {
+            comboState.items[i] = { tpl: ids[0], start: 0, dur: 2, x: 0, y: 0, scale: 1, on: false };
+          }
+        }
+        buildComboUI();
+        pushUndo();
+        hideVariantCompare();
+        S.config = { items, budget: +$('budget').value || 1000, canvasSize: +$('canvas-size').value };
+        if (buildEffect()) {
+          buildParams(); buildGrid(); updateNameplate(); playSfx();
+          toast(fmt('toast.presetApplied', label));
+        }
+      };
+      grid.appendChild(btn);
+    }
+    box.appendChild(grid);
+  }
   function buildComboUI() {
+    buildComboPresets();
     const box = $('combo-slots');
     box.innerHTML = '';
     const ids = Object.keys(PF.TEMPLATES);
@@ -456,11 +877,13 @@
     }
     if (!items.length) { toast(T('toast.needLayer'), true); return; }
     pushUndo();
+    hideVariantCompare();
     S.config = { items, budget: +$('budget').value || 1000, canvasSize: +$('canvas-size').value };
-    if (buildEffect()) { buildParams(); updateNameplate(); toast(fmt('toast.comboApplied', items.length)); }
+    if (buildEffect()) { buildParams(); buildGrid(); updateNameplate(); playSfx(); toast(fmt('toast.comboApplied', items.length)); }
   };
   $('btn-combo-clear').onclick = () => {
     pushUndo();
+    hideVariantCompare();
     const ids = Object.keys(PF.TEMPLATES);
     S.config = { template: ids[0], params: {}, seed: 1, loop: PF.TEMPLATES[ids[0]].loop, budget: +$('budget').value || 1000, canvasSize: +$('canvas-size').value };
     buildEffect(); buildParams(); buildGrid(); updateNameplate();
@@ -494,6 +917,7 @@
       if (text === null) { toast(T('project.empty')); return; }
       const { config, effect, preview, editor } = PROJECT.decode(text);
       pushUndo();
+      hideVariantCompare();
       Object.assign(S, {
         config, cat: editor.category, locks: editor.locks,
         playing: preview.playing, speed: preview.speed, stageOn: preview.stageOn,
@@ -534,8 +958,12 @@
       const index = STAGE.attackIndex(S.stageMode, S.stageT);
       STAGE.draw(R, S.stageT - starts[index], renderOptions);
       shakeTime = -1;
-      for (const start of starts) {
-        const effectTime = S.stageT - start - STAGE.WINDUP;
+      for (let i = 0; i < starts.length; i++) {
+        const effectTime = S.stageT - starts[i] - STAGE.WINDUP;
+        if (effectTime >= 0 && !(S.stageSfxMask & (1 << i))) {
+          S.stageSfxMask |= (1 << i);
+          playSfx();
+        }
         if (effectTime < 0 || effectTime >= currentDuration()) continue;
         S.eff.renderLocal(effectTime, R, renderOptions);
         shakeTime = effectTime;
@@ -556,8 +984,7 @@
     /* 震屏 */
     S.eff.shakeOffset(shakeTime, shakeOffset);
     const q = disp.width / R.size;
-    dctx.fillStyle = '#0a0c10';
-    dctx.fillRect(0, 0, disp.width, disp.height);
+    drawBackdrop(dctx, disp.width, disp.height);
     dctx.save();
     if (S.shake && (shakeOffset[0] || shakeOffset[1])) {
       dctx.translate(shakeOffset[0] * q, shakeOffset[1] * q);
@@ -591,14 +1018,17 @@
     if (S.playing) {
       S.t += dt * S.speed;
       const D = currentDuration();
-      if (S.t >= D) S.t %= D;      // 预览始终循环（含一次性效果），便于调参
+      if (S.t >= D) {
+        S.t %= D;      // 预览始终循环（含一次性效果），便于调参
+        if (!S.stageOn) playSfx();
+      }
     }
     const advancingStage = S.stageOn && S.stageT >= 0;
     if (advancingStage) {
       S.stageT += dt * S.speed;
       const starts = STAGE.attackStarts(S.stageMode);
       const end = starts[starts.length - 1] + STAGE.WINDUP + Math.max(STAGE.RECOVER + 0.6, currentDuration());
-      if (S.stageT > end) S.stageT = -1;
+      if (S.stageT > end) { S.stageT = -1; S.stageSfxMask = 0; }
     }
     if (S.playing || advancingStage || previewDirty) renderNow();
   }
@@ -702,13 +1132,124 @@
   $('exp-sheet').onclick = () => runExport('sheet', { maxPage: +$('sheet-maxpage').value, padding: +$('sheet-pad').value });
   $('exp-recipe').onclick = () => runExport('recipe', { note: $('recipe-input').value.slice(0, 120) });
 
+  /* ---------- 分享链接 (#r=<base64url>) 与配方 JSON 导入 ---------- */
+  function toBase64Url(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function fromBase64Url(b64) {
+    let s = b64.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    const bin = atob(s);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true, () => copyFallback(text));
+    }
+    return Promise.resolve(copyFallback(text));
+  }
+  function copyFallback(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function applyRecipeJSON(json, toastKey, recordUndo) {
+    const parsed = PF.recipeFromJSON(json);
+    if (!parsed.ok) throw new Error(parsed.errors.join('; '));
+    const cfg = parsed.config;
+    const eff = cfg.items ? PF.makeCombo(cfg) : PF.makeEffect(cfg);
+    if (recordUndo) pushUndo();
+    S.config = cfg;
+    S.locks = {};
+    hideVariantCompare();
+    if (cfg.items) syncComboSlotsFromConfig(cfg);
+    if (typeof json.note === 'string' && json.note) $('recipe-input').value = json.note;
+    buildEffect(eff, 0);
+    buildParams();
+    buildGrid();
+    buildComboUI();
+    updateNameplate();
+    if (toastKey) toast(T(toastKey));
+    return true;
+  }
+  function loadSharedHash(onBoot) {
+    const hash = location.hash || '';
+    const m = hash.match(/^#r=([A-Za-z0-9\-_]+)$/);
+    if (!m) return false;
+    try {
+      const text = fromBase64Url(m[1]);
+      if (text.length > 200000) throw new Error('Too large');
+      const json = JSON.parse(text);
+      return applyRecipeJSON(json, 'toast.shareLoadOk', !onBoot);
+    } catch (e) {
+      toast(T('toast.shareLoadFail'), true);
+      return false;
+    }
+  }
+  $('exp-share').onclick = () => {
+    const cfg = JSON.parse(JSON.stringify(S.config));
+    cfg.canvasSize = S.eff ? S.eff.canvasSize : +$('canvas-size').value;
+    const recipe = PF.recipeToJSON(cfg, $('recipe-input').value.slice(0, 120));
+    const encoded = toBase64Url(JSON.stringify(recipe));
+    const hash = '#r=' + encoded;
+    try { history.replaceState(null, '', hash); } catch (e) { /* 忽略 file:// 限制 */ }
+    const url = location.href.split('#')[0] + hash;
+    copyText(url).then(ok => toast(T(ok ? 'toast.shareCopied' : 'toast.shareHashOnly')));
+  };
+  $('imp-recipe').onclick = () => $('imp-recipe-file').click();
+  $('imp-recipe-file').onchange = e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 2000000) { toast(T('toast.importFail') + 'File too large', true); return; }
+    const read = file.text ? file.text() : new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(new Error('Read error'));
+      fr.readAsText(file);
+    });
+    read.then(text => {
+      const json = JSON.parse(text);
+      applyRecipeJSON(json, 'toast.importOk', true);
+      playSfx();
+    }).catch(err => {
+      toast(T('toast.importFail') + (err && err.message ? err.message : err), true);
+    });
+  };
+  window.addEventListener('hashchange', () => { loadSharedHash(false); });
+
   /* ---------- 键盘 ---------- */
   window.addEventListener('keydown', e => {
+    const isTextField = e.target.closest('input[type="text"], input[type="number"], textarea') || e.target.isContentEditable;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyZ') {
+      if (isTextField) return;
+      e.preventDefault();
+      $('btn-undo').click();
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target.closest('input, textarea, select, button, summary') || e.target.isContentEditable) return;
     if (e.code === 'Space') { e.preventDefault(); $('btn-play').click(); }
     else if (e.code === 'ArrowLeft') $('btn-prev').click();
     else if (e.code === 'ArrowRight') $('btn-next').click();
     else if (e.code === 'KeyV') $('btn-variant').click();
+    else if (e.code === 'KeyR') $('btn-restart').click();
+    else if (e.code === 'KeyD') $('btn-dice').click();
+    else if (e.code === 'KeyT') $('btn-stage-play').click();
   });
 
   /* ---------- 语言切换 ---------- */
@@ -730,10 +1271,13 @@
     buildComboUI();
     renderFavs();
     updateNameplate();
+    updateSfxButton();
+    if (variantCompareItems) renderVariantCompare(true);
   });
 
-  /* ---------- 启动：打开即播 ---------- */
+  /* ---------- 启动：打开即播（若 URL 含 #r= 分享配方则优先加载） ---------- */
   I18N.apply();
+  updateSfxButton();
   buildCats();
   buildGrid();
   buildParams();
@@ -742,7 +1286,9 @@
   updateNameplate();
   $('seed').value = S.config.seed;
   $('loop-tgl').checked = S.config.loop;
-  if (buildEffect()) {
+  if (loadSharedHash(true)) {
+    S.t = 0; S.playing = true;
+  } else if (buildEffect()) {
     /* 打开即播：直接进入完整爆炸 */
     S.t = 0; S.playing = true;
   }
