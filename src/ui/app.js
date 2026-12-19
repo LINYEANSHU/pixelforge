@@ -465,6 +465,10 @@
   }
 
   /* ---------- 时间轴 ---------- */
+  // 省电预览会跳过部分绘制。操作以屏幕所示帧为准，不能读取已提前推进的时钟。
+  function displayedFrame() {
+    return Math.min(frameCount() - 1, +$('scrub').value);
+  }
   function setScrub() {
     const n = frameCount();
     const sc = $('scrub');
@@ -476,6 +480,7 @@
   }
   $('btn-play').onclick = () => {
     S.playing = !S.playing;
+    if (!S.playing) S.t = displayedFrame() / PF.FPS;
     $('btn-play').textContent = S.playing ? '⏸' : '▶';
   };
   function seekFrame(frame) {
@@ -488,7 +493,7 @@
   }
   function stepFrame(d) {
     const n = frameCount();
-    seekFrame((currentFrame() + n + d) % n);
+    seekFrame((displayedFrame() + n + d) % n);
   }
   function restartPreview(withSfx) {
     S.t = 0;
@@ -907,7 +912,7 @@
     const config = { ...S.config, canvasSize: S.eff.canvasSize,
       budget: PF.clamp(S.config.budget || PF.DEFAULT_BUDGET, 64, 4000) };
     const preview = {
-      frame: currentFrame(),
+      frame: displayedFrame(),
       playing: S.playing, speed: S.speed, stageOn: S.stageOn, stageMode: S.stageMode,
       shake: S.shake, reduceFlash: S.reduceFlash, hud: S.hudOn,
     };
@@ -1147,7 +1152,7 @@
       name: 'batch_' + (cat === 'all' ? 'all' : cat),
     }).then(res => { if (res) finishExport(res); });
   };
-  $('exp-frame').onclick = () => runExport('frame', { timeSec: S.t });
+  $('exp-frame').onclick = () => runExport('frame', { timeSec: displayedFrame() / PF.FPS });
   $('exp-seq').onclick = () => runExport('sequence', {});
   $('exp-apng').onclick = () => runExport('apng', {});
   $('exp-sheet').onclick = () => runExport('sheet', { maxPage: +$('sheet-maxpage').value, padding: +$('sheet-pad').value });
