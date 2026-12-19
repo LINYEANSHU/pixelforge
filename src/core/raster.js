@@ -27,10 +27,7 @@
 
   class CpuRaster {
     constructor(size) {
-      this.size = size | 0;
-      this.scale = size / 2;                 // 世界半径 1 → size/2 像素
-      this.data = new Uint8ClampedArray(size * size * 4);
-      this.light = new Uint8ClampedArray(size * size * 3);
+      this.resize(size);
       this.flashCap = 1;                     // 防剧烈闪烁：光缓冲加法上限系数（可调）
       this.lightOn = true;
     }
@@ -38,8 +35,25 @@
       this.size = size | 0; this.scale = this.size / 2;
       this.data = new Uint8ClampedArray(this.size * this.size * 4);
       this.light = new Uint8ClampedArray(this.size * this.size * 3);
+      // 各扫描线可能发光的最小区间。未覆盖处直接保留颜色缓冲。
+      this.lightLeft = new Int32Array(this.size).fill(this.size);
+      this.lightRight = new Int32Array(this.size).fill(-1);
+      this.hasLight = false;
     }
-    clear() { this.data.fill(0); if (this.lightOn) this.light.fill(0); }
+    clear() {
+      this.data.fill(0);
+      if (this.hasLight) {
+        this.light.fill(0);
+        this.lightLeft.fill(this.size);
+        this.lightRight.fill(-1);
+        this.hasLight = false;
+      }
+    }
+    _litSpan(y, left, right) {
+      this.hasLight = true;
+      if (left < this.lightLeft[y]) this.lightLeft[y] = left;
+      if (right > this.lightRight[y]) this.lightRight[y] = right;
+    }
 
     /* 世界坐标变换栈（组合器用）：p' = p*scale + offset（世界单位） */
     pushTransform(ox, oy, s) {
@@ -84,6 +98,7 @@
       const doColor = mode !== 2, doLight = this.lightOn && mode !== 3 && glow > 0;
       const a255 = alpha * 255, gl = glow * alpha;
       for (let py = y0; py <= y1; py++) {
+        if (doLight) this._litSpan(py, x0, x1);
         const dy = py - cy, dy2 = dy * dy;
         let row = py * S;
         for (let px = x0; px <= x1; px++) {
@@ -136,6 +151,7 @@
       const doColor = mode !== 2, doLight = this.lightOn && mode !== 3 && glow > 0;
       const a255 = alpha * 255, gl = glow * alpha;
       for (let py = y0; py <= y1; py++) {
+        if (doLight) this._litSpan(py, x0, x1);
         const dy = py - cy;
         const dy2 = dy * dy;     /* 行不变量提升：与内联 dy*dy 逐位一致 */
         const row = py * S;
@@ -192,6 +208,7 @@
       const doColor = mode !== 2, doLight = this.lightOn && mode !== 3 && glow > 0;
       const a255 = alpha * 255, gl = glow * alpha;
       for (let py = y0; py <= ye; py++) {
+        if (doLight) this._litSpan(py, x0, xe);
         const row = py * S;
         const pydy = (py - ay) * dy;   /* 行不变量提升：与内联计算逐位一致 */
         for (let px = x0; px <= xe; px++) {
@@ -255,6 +272,7 @@
         }
       }
       if (this.lightOn && mode !== 3 && glow > 0) {
+        this._litSpan(py, px, px);
         const i3 = ia * 3, add = glow * alpha;
         L2(this.light, i3, cr, cg, cb, add);
       }
@@ -268,15 +286,19 @@
       const cap = reduceFlash ? 160 : 255;
       const n = S * S;
       if (!out || out.length !== n * 4) out = new Uint8ClampedArray(n * 4);
-      for (let i = 0, j = 0, k = 0; i < n; i++, j += 4, k += 3) {
-        const da = d[j + 3];
-        let lr = L[k] > cap ? cap : L[k], lg = L[k + 1] > cap ? cap : L[k + 1], lb = L[k + 2] > cap ? cap : L[k + 2];
-        /* 颜色缓冲已是直通 alpha；把光加进 RGB，alpha 取 max(颜色alpha, 光亮度) */
-        const la = Math.max(lr, lg, lb) * 0.85;
-        out[j] = d[j] + lr;
-        out[j + 1] = d[j + 1] + lg;
-        out[j + 2] = d[j + 2] + lb;
-        out[j + 3] = da > la ? da : la;
+      out.set(d);
+      if (!this.hasLight) return out;
+      for (let y = 0; y < S; y++) {
+        const start = y * S + this.lightLeft[y], end = y * S + this.lightRight[y];
+        for (let i = start, j = start * 4, k = start * 3; i <= end; i++, j += 4, k += 3) {
+          if (!(L[k] | L[k + 1] | L[k + 2])) continue;
+          const lr = Math.min(cap, L[k]), lg = Math.min(cap, L[k + 1]), lb = Math.min(cap, L[k + 2]);
+          const la = Math.max(lr, lg, lb) * 0.85;
+          out[j] += lr;
+          out[j + 1] += lg;
+          out[j + 2] += lb;
+          if (la > d[j + 3]) out[j + 3] = la;
+        }
       }
       return out;
     }

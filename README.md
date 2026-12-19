@@ -1,49 +1,30 @@
-**English** · [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · [MIT](LICENSE) · [CI](https://github.com/LINYEANSHU/pixelforge/actions/workflows/ci.yml)
 
-# PixelForge · Pixel effects workshop
+[![PixelForge • Six frames rendered by the workshop using seed 7](assets/readme/effects.png)](https://linyeanshu.github.io/pixelforge/)
 
-Make pixel effects offline: choose a template, tune a recipe, and preview or export transparent assets from the same deterministic timeline.
+**[▶ Open PixelForge](https://linyeanshu.github.io/pixelforge/)**　 ·　 [Single offline HTML](dist/pixelforge-standalone.html)　 ·　 [Windows x64 v1.0.0](https://github.com/LINYEANSHU/pixelforge/releases/download/windows-v1.0.0/pixelforge-windows-x64.zip)
 
-<img src="assets/readme/hero.svg" width="100%" alt="PixelForge · Pixel effects workshop">
+## Catch the instant a spell breaks
 
-<p align="center">
-  <a href="https://linyeanshu.github.io/pixelforge/"><img src="https://img.shields.io/badge/%E2%96%B6%20Play%20Live%20Demo-GitHub%20Pages-0ea5e9?style=for-the-badge" alt="Launch PixelForge Live Demo"></a>
-</p>
+Pick **Arcane Burst**, then press `P` to stop on its poster frame. Scrub a few frames in either direction. Which makes the better hit marker, the first white flash or the ring it leaves behind?
 
-> **Try it instantly in your browser (zero install):** [https://linyeanshu.github.io/pixelforge/](https://linyeanshu.github.io/pixelforge/)
+- **For a still**, choose **Frame PNG** to keep the transparent background.
+- **For a game**, export a sprite sheet and its frame coordinates. Try the double strike preview before choosing your timing.
+- **For another artist**, copy a recipe link or export the recipe JSON. The same parameters, seed and frame reproduce the effect.
 
+![PixelForge template browser, preview and export controls](assets/readme/windows-desktop.webp)
 
-[![CI](https://github.com/LINYEANSHU/pixelforge/actions/workflows/ci.yml/badge.svg)](https://github.com/LINYEANSHU/pixelforge/actions/workflows/ci.yml)
-[![MIT](https://img.shields.io/badge/license-MIT-54775a.svg)](LICENSE)
+## Keep a copy in your project folder
 
-## Windows desktop app
+Save [the standalone file](dist/pixelforge-standalone.html) using GitHub’s **Download raw file** button, then open it in your browser. All templates and scripts travel with it. The Windows ZIP is an earlier build. Extract it in full before opening `PixelForge.exe`.
 
-**[Download for Windows x64 (portable ZIP)](https://github.com/LINYEANSHU/pixelforge/releases/download/windows-v1.0.0/pixelforge-windows-x64.zip)**
+On a slower machine, choose the 30 FPS preview. Export still samples at 60 FPS. Small loops are cached in memory. Clips that exceed the cache budget render on demand.
 
-Extract the entire ZIP, then double-click `PixelForge.exe` inside the app folder. Choose a template, pause and scrub the timeline, then export a transparent PNG frame.
-
-<img src="assets/readme/windows-desktop.webp" width="100%" alt="PixelForge for Windows showing the template library, a fire-burst preview, and export controls">
-
-<details>
-<summary>Show the desktop and mobile browser layouts</summary>
-
-<img src="assets/readme/current-desktop.png" width="100%" alt="PixelForge editor in a desktop browser">
-
-<img src="assets/readme/current-mobile.png" width="390" alt="PixelForge editor in a mobile browser">
-
-</details>
-
-## Run in your browser
-
-Use Node.js 18+; no dependency installation is needed:
+For a local server with background export, run this in the repository with Node.js 18+ and visit [localhost:8347](http://127.0.0.1:8347/).
 
 ```sh
 node server.js 8347
 ```
-
-Open `http://127.0.0.1:8347`. On Windows, double-click `启动PixelForge.bat`. You can also open `index.html` or the [standalone build](dist/pixelforge-standalone.html) offline. Automatic launch uses a separate browser profile with GPU disabled; the main preview uses CPU rasterization.
-
-First result: select a template → tune intensity, duration or palette → pause and scrub → export a PNG frame.
 
 ## Recipe to asset
 
@@ -75,7 +56,7 @@ node --test tests/project.test.cjs
 node build.cjs
 ```
 
-The 18-test suite covers determinism, preview/export pixel agreement, alpha, paging, recipe round trips, cancellation and long loops. The build command regenerates the standalone file. Recent UI checks include phone previews, field synchronization and a real PNG download; machine-specific frame rates are not universal performance claims.
+The tests cover determinism, alpha, page boundaries, cancellation and pixel agreement. Run `node tests/raster-bench.cjs 2822ff3` in a clone with history to compare cold renders and cached playback separately. Rebuild the single HTML file after changing the editor.
 
 To package the desktop app, run [`node desktop/build.cjs`](desktop/build.cjs) from the repository root on Windows x64 with Node.js 24. Output goes to `desktop/dist/`.
 

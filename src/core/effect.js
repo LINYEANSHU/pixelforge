@@ -140,6 +140,32 @@
     return eff;
   }
 
+  /* 普通预览与导出共用整数帧。只缓存能完整容纳的循环，避免大画布反复淘汰和分配。
+   * 测试场叠加在粒子之前，不能直接复用已合成的帧。 */
+  class PreviewFrames {
+    constructor(maxBytes) {
+      this.maxBytes = maxBytes;
+      this.frames = [];
+    }
+    render(effect, frame, raster, out, dim) {
+      if (effect !== this.effect || dim !== this.dim || raster.size !== this.size) {
+        this.effect = effect;
+        this.dim = dim;
+        this.size = raster.size;
+        this.frames.length = 0;
+        this.cacheable = effect.frameCount() * out.byteLength <= this.maxBytes;
+      }
+      const cached = this.frames[frame];
+      if (cached) {
+        out.set(cached);
+        return;
+      }
+      effect.renderFrame(frame, raster);
+      raster.composite(out, dim);
+      if (this.cacheable && frame >= 0 && frame < effect.frameCount()) this.frames[frame] = out.slice();
+    }
+  }
+
   /* ---------- 配方 JSON ---------- */
   function recipeToJSON(effOrConfig, note) {
     const c = effOrConfig.config || effOrConfig;
@@ -267,6 +293,7 @@
   PF.validateParams = validateParams;
   PF.resolveRamp = resolveRamp;
   PF.makeEffect = makeEffect;
+  PF.PreviewFrames = PreviewFrames;
   PF.makeCombo = makeCombo;
   PF.recipeToJSON = recipeToJSON;
   PF.recipeFromJSON = recipeFromJSON;

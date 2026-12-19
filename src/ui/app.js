@@ -1,5 +1,5 @@
 /* PixelForge 特效工厂 —— 主控制器
- * 预览循环：连续时间 t 渲染（与导出 t=k/60 共用同一求值路径 → 天然一致）
+ * 预览循环：普通预览对齐导出的 60 FPS 整数帧，攻击测试按连续时间叠加。
  * 打开即播：boot 完成后立即播放“魔法爆炸”完整四阶段效果。
  */
 (function () {
@@ -41,10 +41,14 @@
   if (!Array.isArray(S.favs)) S.favs = [];
   S.favs = S.favs.filter(f => f && typeof f.label === 'string' && f.config && typeof f.config === 'object');
   let previewDirty = true;
+  const eco = $('tgl-eco');
+  try { eco.checked = localStorage.getItem('pf.eco') === '1'; } catch (e) { /* 仅本次生效 */ }
+  let previewFPS = eco.checked ? 30 : PF.FPS;
   let exampleIdx = 0;
   let variantCompareItems = null;
 
   const R = new PF.CpuRaster(256);
+  const previewFrames = new PF.PreviewFrames((navigator.deviceMemory <= 4 ? 8 : 36) * 1024 * 1024);
   const offCanvas = document.createElement('canvas');
   const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
   const disp = $('preview');
@@ -264,6 +268,7 @@
 
   function currentDuration() { return S.eff ? S.eff.durationSec : 2; }
   function frameCount() { return S.eff ? S.eff.frameCount() : 132; }
+  function currentFrame() { return Math.min(frameCount() - 1, Math.round(S.t * PF.FPS)); }
 
   /* ---------- 显示尺寸自适应 ---------- */
   function fitDisplay() {
@@ -464,7 +469,7 @@
     const n = frameCount();
     const sc = $('scrub');
     if (+sc.max !== n - 1) sc.max = n - 1;
-    const f = Math.round(S.t * PF.FPS) % n;
+    const f = currentFrame();
     if (+sc.value !== f) sc.value = f;
     const label = f + ' / ' + n;
     if ($('frame-label').textContent !== label) $('frame-label').textContent = label;
@@ -473,13 +478,17 @@
     S.playing = !S.playing;
     $('btn-play').textContent = S.playing ? '⏸' : '▶';
   };
-  function stepFrame(d) {
+  function seekFrame(frame) {
     S.playing = false;
+    S.stageT = -1;
+    S.stageSfxMask = 0;
     $('btn-play').textContent = '▶';
-    const n = frameCount();
-    const f = ((Math.round(S.t * 60) % n) + n + d) % n;
-    S.t = f / 60;
+    S.t = frame / PF.FPS;
     renderNow();
+  }
+  function stepFrame(d) {
+    const n = frameCount();
+    seekFrame((currentFrame() + n + d) % n);
   }
   function restartPreview(withSfx) {
     S.t = 0;
@@ -501,13 +510,11 @@
   $('btn-prev').onclick = () => stepFrame(-1);
   $('btn-next').onclick = () => stepFrame(1);
   $('btn-restart').onclick = () => restartPreview(true);
-  $('speed').onchange = e => { S.speed = +e.target.value; };
-  $('scrub').oninput = e => {
-    S.playing = false;
-    $('btn-play').textContent = '▶';
-    S.t = (+e.target.value) / 60;
-    renderNow();       // 拖动即渲染，不等下一帧 rAF
+  $('btn-poster').onclick = () => {
+    if (S.eff) seekFrame(Math.min(frameCount() - 1, Math.round(S.eff.thumbTime() * PF.FPS)));
   };
+  $('speed').onchange = e => { S.speed = +e.target.value; };
+  $('scrub').oninput = e => seekFrame(+e.target.value);
   /* 点击预览画布：立即施放 / 重播（测试场模式下触发攻击测试） */
   disp.onclick = () => {
     if (S.stageOn) triggerAttackTest();
@@ -536,6 +543,11 @@
   };
   $('tgl-shake').onchange = e => { S.shake = e.target.checked; previewDirty = true; };
   $('tgl-flash').onchange = e => { S.reduceFlash = e.target.checked; previewDirty = true; };
+  eco.onchange = () => {
+    previewFPS = eco.checked ? 30 : PF.FPS;
+    try { localStorage.setItem('pf.eco', eco.checked ? '1' : '0'); } catch (e) { /* 仅本次生效 */ }
+    previewDirty = true;
+  };
   $('tgl-stage').onchange = e => { S.stageOn = e.target.checked; if (S.stageOn) { S.stageT = -1; S.stageSfxMask = 0; } previewDirty = true; };
   $('stage-mode').onchange = e => { S.stageMode = e.target.value; S.stageT = -1; S.stageSfxMask = 0; previewDirty = true; };
   $('btn-stage-play').onclick = () => triggerAttackTest();
@@ -895,7 +907,7 @@
     const config = { ...S.config, canvasSize: S.eff.canvasSize,
       budget: PF.clamp(S.config.budget || PF.DEFAULT_BUDGET, 64, 4000) };
     const preview = {
-      frame: Math.round(S.t * PF.FPS) % frameCount(),
+      frame: currentFrame(),
       playing: S.playing, speed: S.speed, stageOn: S.stageOn, stageMode: S.stageMode,
       shake: S.shake, reduceFlash: S.reduceFlash, hud: S.hudOn,
     };
@@ -948,7 +960,8 @@
     if (!S.eff) return;
     previewDirty = false;
     const t0 = performance.now();
-    R.clear();
+    if (compositeImage.width !== R.size) compositeImage = offCtx.createImageData(R.size, R.size);
+    if (S.stageOn) R.clear();
     let shakeTime = S.t;
     const progress = $('stage-progress');
     const attackActive = S.stageOn && S.stageT >= 0;
@@ -971,15 +984,16 @@
       const status = fmt('top.strikeProgress', index + 1, starts.length);
       if (progress.textContent !== status) progress.textContent = status;
       progress.dataset.strike = index + 1;
-    } else {
-      if (S.stageOn) STAGE.draw(R, -1, renderOptions);
+    } else if (S.stageOn) {
+      STAGE.draw(R, -1, renderOptions);
       S.eff.renderLocal(S.t, R, renderOptions);
+    } else {
+      const frame = currentFrame();
+      shakeTime = frame * PF.DT;
+      previewFrames.render(S.eff, frame, R, compositeImage.data, S.reduceFlash);
     }
+    if (S.stageOn) R.composite(compositeImage.data, S.reduceFlash);
     const t1 = performance.now();
-    if (compositeImage.width !== R.size) {
-      compositeImage = offCtx.createImageData(R.size, R.size);
-    }
-    R.composite(compositeImage.data, S.reduceFlash);
     offCtx.putImageData(compositeImage, 0, 0);
     /* 震屏 */
     S.eff.shakeOffset(shakeTime, shakeOffset);
@@ -996,23 +1010,23 @@
     S.msDraw = S.msDraw * 0.9 + (t3 - t1) * 0.1;
     if (S.hudOn) {
       $('hud').textContent =
-        fmt('hud.target', S.fps) + '\n' +
+        fmt('hud.target', S.fps, previewFPS) + '\n' +
         fmt('hud.sim', S.msSim.toFixed(2), S.msDraw.toFixed(2)) + '\n' +
         fmt('hud.budget', (S.eff.maxActive || 0), (S.config.budget || 1000)) + '\n' +
-        fmt('hud.canvas', R.size, (Math.round(S.t * 60) % frameCount()));
+        fmt('hud.canvas', R.size, currentFrame());
     }
     setScrub();
   }
 
   /* ---------- 预览主循环 ---------- */
-  let lastTs = 0;
+  let lastTs = 0, nextDraw = 0;
   function loop(ts) {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, (ts - lastTs) / 1000 || 0);
     lastTs = ts;
     if (document.hidden) return;
     /* FPS 统计 */
-    S.frames++; S.fpsT += dt;
+    S.fpsT += dt;
     if (S.fpsT >= 0.5) { S.fps = Math.round(S.frames / S.fpsT); S.frames = 0; S.fpsT = 0; }
 
     if (S.playing) {
@@ -1030,7 +1044,14 @@
       const end = starts[starts.length - 1] + STAGE.WINDUP + Math.max(STAGE.RECOVER + 0.6, currentDuration());
       if (S.stageT > end) { S.stageT = -1; S.stageSfxMask = 0; }
     }
-    if (S.playing || advancingStage || previewDirty) renderNow();
+    // 时间轴始终按实际时间推进。只限制绘制频率，拖动、步进、参数更新立即响应。
+    if (previewDirty || (advancingStage && S.stageT < 0) || ((S.playing || advancingStage) && ts + 0.5 >= nextDraw)) {
+      const interval = 1000 / previewFPS;
+      if (previewDirty || ts - nextDraw >= interval) nextDraw = ts;
+      nextDraw += interval;
+      S.frames++;
+      renderNow();
+    }
   }
 
   /* ---------- 导出 ---------- */
@@ -1248,6 +1269,7 @@
     else if (e.code === 'ArrowRight') $('btn-next').click();
     else if (e.code === 'KeyV') $('btn-variant').click();
     else if (e.code === 'KeyR') $('btn-restart').click();
+    else if (e.code === 'KeyP') $('btn-poster').click();
     else if (e.code === 'KeyD') $('btn-dice').click();
     else if (e.code === 'KeyT') $('btn-stage-play').click();
   });

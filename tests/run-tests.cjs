@@ -38,6 +38,56 @@ async function main() {
   const ids = Object.keys(PF.TEMPLATES);
   console.log('PixelForge 测试套件 — 模板', ids.length, '个\n');
 
+  await test('扫描线光区间：重用输出、关光、缩放后不残留旧帧', () => {
+    const r = new PF.CpuRaster(64);
+    let out = new Uint8ClampedArray(64 * 64 * 4).fill(255);
+    for (const size of [64, 32]) {
+      if (r.size !== size) r.resize(size);
+      r.lightOn = true;
+      r.stamp(-0.95, 0.2, 0.3, 0x55ffaa, 0.8, 1, 0);
+      r.beam(-1.2, -0.6, 1.4, 0.8, 0.03, 0xff5566, 0.75, 2, 2);
+      r.ring(0, 0, 0.8, 0.08, 0x6080ff, 0.9, 1, 1);
+      r.pixel(-1, -1, 0xffffff, 1, 1, 2);
+      r.pixel(0.999, -1, 0xff0000, 1, 1, 2);
+      for (const cap of [160, 255]) {
+        out = r.composite(out, cap === 160);
+        const expected = r.data.slice();
+        for (let i = 0; i < size * size; i++) {
+          const j = i * 4, k = i * 3;
+          for (let c = 0; c < 3; c++) expected[j + c] += Math.min(cap, r.light[k + c]);
+          expected[j + 3] = Math.max(r.data[j + 3], Math.min(cap, Math.max(r.light[k], r.light[k + 1], r.light[k + 2])) * 0.85);
+        }
+        assert(out.every((x, i) => x === expected[i]), '与全画布合成不符');
+      }
+      r.lightOn = false;
+      r.clear();
+      assert(r.composite(out, false).every(x => x === 0), '关光残影');
+    }
+  });
+  await test('循环帧缓存：命中、配方变化、防闪切换与内存上限', () => {
+    const out = new Uint8ClampedArray(64 * 64 * 4);
+    const r = new PF.CpuRaster(64);
+    const normal = new PF.PreviewFrames(out.byteLength * 150);
+    const tiny = new PF.PreviewFrames(out.byteLength);
+    for (const seed of [42, 43]) {
+      const eff = PF.makeEffect({ template: 'magic_explosion', seed, canvasSize: 64 });
+      let calls = 0;
+      const draw = eff.renderFrame.bind(eff);
+      eff.renderFrame = (...args) => { calls++; draw(...args); };
+      for (const dim of [false, true]) {
+        draw(24, r);
+        const expected = r.composite(null, dim);
+        calls = 0;
+        for (const cache of [normal, normal, tiny, tiny]) {
+          out.fill(9);
+          cache.render(eff, 24, r, out, dim);
+          assert(out.every((v, i) => v === expected[i]), '缓存帧不符');
+        }
+        assert(calls === 3, '缓存命中或预算判断有误');
+      }
+    }
+  });
+
   /* ---- 1. 同种子复现 ---- */
   await test('同种子同帧逐位复现（全模板×3帧）', () => {
     const R1 = new PF.Renderer(64), R2 = new PF.Renderer(64);
@@ -179,6 +229,17 @@ async function main() {
   });
 
   /* ---- 6. 分页导出 ---- */
+  await test('短动画只分配实际页高，导出缓冲与元数据尺寸一致', async () => {
+    const original = PNG.encodePNG;
+    let bytes;
+    PNG.encodePNG = (rgba, w, h) => { bytes = rgba.byteLength; return original(rgba, w, h); };
+    try {
+      const result = await PF.job.runJob({ kind: 'sheet', config: { template: 'pickup_sparkle', seed: 1 },
+        canvasSize: 64, maxPage: 4096, padding: 2 });
+      const { w, h } = result.sheet.meta.pixelfx.pages[0].size;
+      assert(h === 66 && bytes === w * h * 4, '预分配了未使用的空行');
+    } finally { PNG.encodePNG = original; }
+  });
   await test('Sheet 分页：页数、帧矩形、元数据一致', async () => {
     const r = await PF.job.runJob({ kind: 'sheet', config: { template: 'magic_explosion', seed: 5, params: { durationSec: 1 } }, name: 't_sheet', canvasSize: 64, maxPage: 256, padding: 2 }, {});
     assert(r.pages > 1, '未分页 pages=' + r.pages);

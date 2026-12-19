@@ -93,6 +93,26 @@ body {
 .fav-item .del { flex: none; background: transparent; border: 0; min-width: 32px; min-height: 32px; }
 
 /* ---------- 预览区 ---------- */
+#preview-bar {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap; padding: 6px 12px;
+  background: var(--bg1); border-bottom: 1px solid var(--line);
+}
+.pb-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pb-right { margin-left: auto; }
+.bg-switch {
+  display: inline-flex; background: var(--bg0); border: 1px solid var(--line);
+  border-radius: 5px; padding: 2px; gap: 2px;
+}
+.bg-btn {
+  background: transparent; border: 1px solid transparent; border-radius: 3px;
+  color: var(--dim); padding: 2px 7px; font-size: 11px;
+}
+.bg-btn:hover { color: var(--fg); border-color: var(--line); }
+.bg-btn.on { background: var(--acc); color: #241b10; border-color: var(--acc); font-weight: 600; }
+.accent-btn { border-color: var(--acc); color: var(--acc); }
+.accent-btn:hover { background: var(--acc); color: #241b10; }
+#btn-sfx.on { border-color: var(--ok); color: var(--ok); background: #263829; }
 #preview-wrap {
   flex: 1 1 auto; position: relative; min-height: 0;
   display: flex; align-items: center; justify-content: center;
@@ -102,6 +122,7 @@ body {
 }
 #preview {
   image-rendering: pixelated;
+  cursor: pointer;
   box-shadow: 0 10px 40px rgba(0,0,0,.4);
 }
 #hud {
@@ -126,7 +147,8 @@ body {
 }
 .tl-btn:hover { border-color: var(--acc); }
 #speed { background: var(--bg2); color: var(--fg); border: 1px solid var(--line); border-radius: 5px; height: 26px; }
-#scrub-wrap { flex: 1 1 auto; position: relative; height: 26px; display: flex; align-items: center; }
+#btn-poster { width: auto; padding: 0 8px; white-space: nowrap; color: var(--acc); }
+#scrub-wrap { flex: 1 1 auto; min-width: 0; position: relative; height: 26px; display: flex; align-items: center; }
 #scrub { width: 100%; appearance: none; height: 6px; border-radius: 3px; background: var(--bg3); outline: none; }
 #scrub::-webkit-slider-thumb {
   appearance: none; width: 12px; height: 20px; border-radius: 3px;
@@ -183,6 +205,42 @@ input[type="checkbox"] { accent-color: var(--acc); }
   border: 1px solid var(--line);
 }
 .swatch.on { outline: 2px solid var(--acc); }
+.swatch.custom-color {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  overflow: hidden; font-size: 11px; font-weight: 700; color: #fff;
+  text-shadow: 0 1px 2px #000c; border-style: dashed; border-color: var(--acc);
+}
+.swatch.custom-color input[type="color"] {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0; cursor: pointer; border: 0; padding: 0;
+}
+
+/* 4-up 变体对比 */
+.variant-compare {
+  margin-top: 8px; padding: 6px; background: var(--bg0);
+  border: 1px solid var(--line); border-radius: 5px;
+}
+.vc-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 6px; margin-bottom: 6px;
+}
+.vc-actions { display: flex; gap: 4px; }
+.vc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.vc-card {
+  padding: 2px; background: var(--bg2); border: 1px solid var(--line); border-radius: 4px;
+  cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  transition: border-color .12s, transform .1s;
+}
+.vc-card:hover { border-color: var(--acc); transform: translateY(-1px); }
+.vc-card.on { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc); }
+.vc-card img {
+  width: 100%; height: auto; aspect-ratio: 1; display: block;
+  image-rendering: pixelated; background: #0a0c10; border-radius: 2px;
+}
+.vc-card .vc-meta {
+  font-size: 10px; color: var(--dim); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; max-width: 100%; font-family: Consolas, monospace;
+}
 
 /* 解析结果 */
 #parse-result { margin-top: 6px; }
@@ -197,6 +255,14 @@ input[type="checkbox"] { accent-color: var(--acc); }
 .parse-ok { color: var(--ok); font-size: 11px; }
 
 /* 组合器 */
+.combo-presets { margin: 2px 0 8px; }
+.combo-preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 4px; }
+.combo-preset {
+  text-align: left; padding: 5px 7px; font-size: 11px; background: var(--bg0);
+  border: 1px solid var(--line); border-radius: 5px; color: var(--fg);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.combo-preset:hover { border-color: var(--acc); color: var(--acc); }
 .slot { background: var(--bg0); border: 1px solid var(--line); border-radius: 5px; padding: 6px; margin: 5px 0; }
 .slot .row { margin: 3px 0; }
 .slot select, .slot input { font-size: 11px; }
@@ -256,6 +322,11 @@ input[type="range"] { touch-action: pan-y; }
   #right { width: 296px; }
   .badges .badge:last-child { display: none; }
 }
+@media (min-width: 901px) and (max-width: 1000px) {
+  .tl-row { flex-wrap: wrap; }
+  #scrub-wrap { order: 2; flex-basis: 70%; }
+  #frame-label { order: 3; }
+}
 @media (max-width: 900px) {
   html, body { height: auto; min-height: 100%; }
   body { overflow: auto; }
@@ -266,7 +337,7 @@ input[type="range"] { touch-action: pan-y; }
   #left { grid-row: 2; width: auto; overflow: visible; padding: 16px; }
   #right { grid-row: 2; width: auto; overflow: visible; padding: 16px; border-left: 0; }
   #grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #preview-wrap { min-height: 280px; }
+  #preview-wrap { min-height: 0; }
   .cell .nm { padding: 6px; }
   button { min-height: 34px; }
   .p-row { margin: 10px 0; }
@@ -282,13 +353,16 @@ input[type="range"] { touch-action: pan-y; }
   #preview-options > summary { padding: 7px 8px; }
   #btn-lang { min-height: 34px; }
   #layout { display: flex; flex-direction: column; }
-  #center { flex: none; height: 420px; min-height: 320px; order: 0; }
+  #center { flex: none; height: auto; min-height: 0; order: 0; }
+  #preview-wrap { flex: none; height: clamp(220px, 76vw, 300px); }
   #left { order: 1; border-right: 0; border-bottom: 1px solid var(--line); padding: 16px 12px; }
   #right { order: 2; padding: 16px 12px 28px; }
   #grid { display: grid; grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: 96px; gap: 8px; overflow-x: auto; padding: 3px 3px 12px; margin: 0 -3px; }
   .cats { gap: 6px; margin-bottom: 12px; }
   .cat { min-height: 34px; padding: 6px 10px; border-radius: 8px; font-size: 12px; }
   #timeline { padding: 10px; }
+  #preview-bar { padding: 6px 10px; }
+  .pb-right { margin-left: 0; }
   .tl-row { flex-wrap: wrap; gap: 8px; }
   #scrub-wrap { order: 2; flex: 1 0 70%; height: 28px; }
   #frame-label { order: 3; min-width: 68px; }
@@ -308,7 +382,8 @@ input[type="range"] { touch-action: pan-y; }
 }
 @media (max-width: 380px) {
   .logo .sub { display: none; }
-  #center { height: 380px; }
+  .tl-row { gap: 5px; }
+  .tl-btn { width: 34px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; }
@@ -330,7 +405,7 @@ input[type="range"] { touch-action: pan-y; }
     <div class="preview-options-body">
     <label class="tgl"><input type="checkbox" id="tgl-shake" checked> <span data-i18n="top.shake">震屏</span></label>
     <label class="tgl"><input type="checkbox" id="tgl-flash"> <span data-i18n="top.reduceFlash">抑制剧烈闪烁</span></label>
-    <label class="tgl"><input type="checkbox" id="tgl-stage"> <span data-i18n="top.stage">测试场</span></label>
+    <label class="tgl" data-i18n-title="top.ecoTip"><input type="checkbox" id="tgl-eco"> <span data-i18n="top.eco">省电预览 · 30 FPS</span></label>
     <label class="tgl" for="stage-mode">
       <span data-i18n="top.attackPattern">攻击模式</span>
       <select id="stage-mode">
@@ -338,8 +413,6 @@ input[type="range"] { touch-action: pan-y; }
         <option value="double" data-i18n="top.doubleStrike">二连击</option>
       </select>
     </label>
-    <button id="btn-stage-play" class="mini" data-i18n="top.attackTest" data-i18n-title="top.attackTestTip" title="播放一次攻击：前摇→命中→后摇">▶ 攻击测试</button>
-    <span id="stage-progress" class="dim small" hidden></span>
     <button id="btn-hud" class="mini">HUD</button>
     </div>
     </details>
@@ -364,8 +437,25 @@ input[type="range"] { touch-action: pan-y; }
 
   <!-- 中：预览 -->
   <section id="center">
+    <div id="preview-bar">
+      <div class="pb-group">
+        <span class="lbl" data-i18n="bg.label">背景</span>
+        <div id="bg-switch" class="bg-switch" role="group" aria-label="Backdrop">
+          <button type="button" class="mini bg-btn on" data-bg="dark" aria-pressed="true" data-i18n="bg.dark" data-i18n-title="bg.darkTip">暗色</button>
+          <button type="button" class="mini bg-btn" data-bg="checker" aria-pressed="false" data-i18n="bg.checker" data-i18n-title="bg.checkerTip">透明格</button>
+          <button type="button" class="mini bg-btn" data-bg="light" aria-pressed="false" data-i18n="bg.light" data-i18n-title="bg.lightTip">亮色</button>
+          <button type="button" class="mini bg-btn" data-bg="grid" aria-pressed="false" data-i18n="bg.grid" data-i18n-title="bg.gridTip">网格</button>
+        </div>
+      </div>
+      <div class="pb-group pb-right">
+        <label class="tgl"><input type="checkbox" id="tgl-stage"> <span data-i18n="top.stage">测试场</span></label>
+        <button id="btn-stage-play" class="mini accent-btn" data-i18n="top.attackTest" data-i18n-title="top.attackTestTip" title="播放所选攻击模式 (T)">▶ 攻击测试</button>
+        <span id="stage-progress" class="dim small" hidden></span>
+        <button id="btn-sfx" type="button" class="mini" aria-pressed="false" data-i18n="sfx.off" data-i18n-title="sfx.tip" title="切换复古合成音效（默认静音）">🔇 音效</button>
+      </div>
+    </div>
     <div id="preview-wrap">
-      <canvas id="preview" aria-label="PixelForge 特效预览"></canvas>
+      <canvas id="preview" aria-label="PixelForge 特效预览" data-i18n-title="preview.clickTip" title="点击画布重播特效（开启测试场时触发攻击测试）"></canvas>
       <div id="hud" class="hidden"></div>
       <div id="nameplate"><b id="np-name">—</b><span id="np-desc" class="dim"></span></div>
     </div>
@@ -375,6 +465,7 @@ input[type="range"] { touch-action: pan-y; }
         <button id="btn-prev" class="tl-btn" data-i18n-title="tl.prevTip" title="上一帧">⏮</button>
         <button id="btn-next" class="tl-btn" data-i18n-title="tl.nextTip" title="下一帧">⏭</button>
         <button id="btn-restart" class="tl-btn" data-i18n-title="tl.restartTip" title="回到起点">↺</button>
+        <button type="button" id="btn-poster" class="tl-btn" data-i18n="tl.poster" data-i18n-title="tl.posterTip">封面帧</button>
         <select id="speed" data-i18n-title="tl.speedTip" title="播放速度">
           <option value="0.25">0.25×</option>
           <option value="0.5">0.5×</option>
@@ -411,7 +502,7 @@ input[type="range"] { touch-action: pan-y; }
         <div class="row seed-row">
           <span class="lbl" data-i18n="param.seed">种子</span>
           <input type="number" id="seed" value="1">
-          <button id="btn-dice" class="mini" title="🎲">🎲</button>
+          <button id="btn-dice" class="mini" data-i18n-title="param.diceTip" title="随机种子 (D)">🎲</button>
           <label class="tgl"><input type="checkbox" id="loop-tgl"> <span data-i18n="param.loop">循环</span></label>
         </div>
         <div class="row seed-row">
@@ -426,21 +517,24 @@ input[type="range"] { touch-action: pan-y; }
           <input type="number" id="budget" value="1000" min="64" max="4000" step="50" data-i18n-title="param.budgetTip" title="活动粒子上限">
         </div>
         <div class="row">
-          <button id="btn-variant" class="primary" data-i18n="param.variant">🎲 一键变体</button>
+          <button id="btn-variant" class="primary" data-i18n="param.variant" data-i18n-title="param.variantTip" title="生成新变体 (V)">🎲 一键变体</button>
+          <button id="btn-variant-grid" type="button" class="mini" data-i18n="param.variantGrid" data-i18n-title="param.variantGridTip" title="并排生成 4 个可视化变体缩略图">🎲×4 对比</button>
           <select id="variant-style" data-i18n-title="param.variantStyleTip" title="变体幅度">
             <option value="subtle" data-i18n="variant.subtle">轻微</option>
             <option value="normal" selected data-i18n="variant.normal">标准</option>
             <option value="wild" data-i18n="variant.wild">狂野</option>
           </select>
-          <button id="btn-undo" class="mini" data-i18n="param.undo" data-i18n-title="param.undoTip" title="撤销">↶ 撤销</button>
+          <button id="btn-undo" class="mini" data-i18n="param.undo" data-i18n-title="param.undoTip" title="撤销 (Ctrl+Z)">↶ 撤销</button>
           <button id="btn-fav" class="mini" data-i18n-title="param.favTip" title="收藏当前配方">☆</button>
         </div>
+        <div id="variant-compare" class="variant-compare hidden"></div>
       </div>
     </details>
 
     <details id="combo-box">
       <summary><span data-i18n="panel.combo">组合器</span> <span class="dim small" data-i18n="panel.comboNote">（最多 4 层）</span></summary>
       <div class="inner">
+        <div id="combo-presets" class="combo-presets"></div>
         <div id="combo-slots"></div>
         <div class="row">
           <button id="btn-combo-apply" class="primary" data-i18n="combo.apply">应用组合</button>
@@ -463,6 +557,11 @@ input[type="range"] { touch-action: pan-y; }
         <div class="row">
           <button id="exp-batch" class="exp" data-i18n="export.batch">批量导出分类</button>
           <button id="exp-recipe" class="exp" data-i18n="export.recipe">配方 JSON</button>
+        </div>
+        <div class="row">
+          <button id="exp-share" type="button" class="exp" data-i18n="export.share" data-i18n-title="export.shareTip">复制分享链接</button>
+          <button id="imp-recipe" type="button" class="exp" data-i18n="export.importRecipe" data-i18n-title="export.importRecipeTip">导入配方 JSON</button>
+          <input type="file" id="imp-recipe-file" accept=".json,application/json" hidden>
         </div>
         <div class="row small-row">
           <span class="lbl" data-i18n="export.maxPage">帧页上限</span>
@@ -750,10 +849,7 @@ input[type="range"] { touch-action: pan-y; }
 
   class CpuRaster {
     constructor(size) {
-      this.size = size | 0;
-      this.scale = size / 2;                 // 世界半径 1 → size/2 像素
-      this.data = new Uint8ClampedArray(size * size * 4);
-      this.light = new Uint8ClampedArray(size * size * 3);
+      this.resize(size);
       this.flashCap = 1;                     // 防剧烈闪烁：光缓冲加法上限系数（可调）
       this.lightOn = true;
     }
@@ -761,8 +857,25 @@ input[type="range"] { touch-action: pan-y; }
       this.size = size | 0; this.scale = this.size / 2;
       this.data = new Uint8ClampedArray(this.size * this.size * 4);
       this.light = new Uint8ClampedArray(this.size * this.size * 3);
+      // 各扫描线可能发光的最小区间。未覆盖处直接保留颜色缓冲。
+      this.lightLeft = new Int32Array(this.size).fill(this.size);
+      this.lightRight = new Int32Array(this.size).fill(-1);
+      this.hasLight = false;
     }
-    clear() { this.data.fill(0); if (this.lightOn) this.light.fill(0); }
+    clear() {
+      this.data.fill(0);
+      if (this.hasLight) {
+        this.light.fill(0);
+        this.lightLeft.fill(this.size);
+        this.lightRight.fill(-1);
+        this.hasLight = false;
+      }
+    }
+    _litSpan(y, left, right) {
+      this.hasLight = true;
+      if (left < this.lightLeft[y]) this.lightLeft[y] = left;
+      if (right > this.lightRight[y]) this.lightRight[y] = right;
+    }
 
     /* 世界坐标变换栈（组合器用）：p' = p*scale + offset（世界单位） */
     pushTransform(ox, oy, s) {
@@ -807,6 +920,7 @@ input[type="range"] { touch-action: pan-y; }
       const doColor = mode !== 2, doLight = this.lightOn && mode !== 3 && glow > 0;
       const a255 = alpha * 255, gl = glow * alpha;
       for (let py = y0; py <= y1; py++) {
+        if (doLight) this._litSpan(py, x0, x1);
         const dy = py - cy, dy2 = dy * dy;
         let row = py * S;
         for (let px = x0; px <= x1; px++) {
@@ -859,6 +973,7 @@ input[type="range"] { touch-action: pan-y; }
       const doColor = mode !== 2, doLight = this.lightOn && mode !== 3 && glow > 0;
       const a255 = alpha * 255, gl = glow * alpha;
       for (let py = y0; py <= y1; py++) {
+        if (doLight) this._litSpan(py, x0, x1);
         const dy = py - cy;
         const dy2 = dy * dy;     /* 行不变量提升：与内联 dy*dy 逐位一致 */
         const row = py * S;
@@ -915,6 +1030,7 @@ input[type="range"] { touch-action: pan-y; }
       const doColor = mode !== 2, doLight = this.lightOn && mode !== 3 && glow > 0;
       const a255 = alpha * 255, gl = glow * alpha;
       for (let py = y0; py <= ye; py++) {
+        if (doLight) this._litSpan(py, x0, xe);
         const row = py * S;
         const pydy = (py - ay) * dy;   /* 行不变量提升：与内联计算逐位一致 */
         for (let px = x0; px <= xe; px++) {
@@ -978,6 +1094,7 @@ input[type="range"] { touch-action: pan-y; }
         }
       }
       if (this.lightOn && mode !== 3 && glow > 0) {
+        this._litSpan(py, px, px);
         const i3 = ia * 3, add = glow * alpha;
         L2(this.light, i3, cr, cg, cb, add);
       }
@@ -991,15 +1108,19 @@ input[type="range"] { touch-action: pan-y; }
       const cap = reduceFlash ? 160 : 255;
       const n = S * S;
       if (!out || out.length !== n * 4) out = new Uint8ClampedArray(n * 4);
-      for (let i = 0, j = 0, k = 0; i < n; i++, j += 4, k += 3) {
-        const da = d[j + 3];
-        let lr = L[k] > cap ? cap : L[k], lg = L[k + 1] > cap ? cap : L[k + 1], lb = L[k + 2] > cap ? cap : L[k + 2];
-        /* 颜色缓冲已是直通 alpha；把光加进 RGB，alpha 取 max(颜色alpha, 光亮度) */
-        const la = Math.max(lr, lg, lb) * 0.85;
-        out[j] = d[j] + lr;
-        out[j + 1] = d[j + 1] + lg;
-        out[j + 2] = d[j + 2] + lb;
-        out[j + 3] = da > la ? da : la;
+      out.set(d);
+      if (!this.hasLight) return out;
+      for (let y = 0; y < S; y++) {
+        const start = y * S + this.lightLeft[y], end = y * S + this.lightRight[y];
+        for (let i = start, j = start * 4, k = start * 3; i <= end; i++, j += 4, k += 3) {
+          if (!(L[k] | L[k + 1] | L[k + 2])) continue;
+          const lr = Math.min(cap, L[k]), lg = Math.min(cap, L[k + 1]), lb = Math.min(cap, L[k + 2]);
+          const la = Math.max(lr, lg, lb) * 0.85;
+          out[j] += lr;
+          out[j + 1] += lg;
+          out[j + 2] += lb;
+          if (la > d[j + 3]) out[j + 3] = la;
+        }
       }
       return out;
     }
@@ -1763,6 +1884,32 @@ input[type="range"] { touch-action: pan-y; }
     return eff;
   }
 
+  /* 普通预览与导出共用整数帧。只缓存能完整容纳的循环，避免大画布反复淘汰和分配。
+   * 测试场叠加在粒子之前，不能直接复用已合成的帧。 */
+  class PreviewFrames {
+    constructor(maxBytes) {
+      this.maxBytes = maxBytes;
+      this.frames = [];
+    }
+    render(effect, frame, raster, out, dim) {
+      if (effect !== this.effect || dim !== this.dim || raster.size !== this.size) {
+        this.effect = effect;
+        this.dim = dim;
+        this.size = raster.size;
+        this.frames.length = 0;
+        this.cacheable = effect.frameCount() * out.byteLength <= this.maxBytes;
+      }
+      const cached = this.frames[frame];
+      if (cached) {
+        out.set(cached);
+        return;
+      }
+      effect.renderFrame(frame, raster);
+      raster.composite(out, dim);
+      if (this.cacheable && frame >= 0 && frame < effect.frameCount()) this.frames[frame] = out.slice();
+    }
+  }
+
   /* ---------- 配方 JSON ---------- */
   function recipeToJSON(effOrConfig, note) {
     const c = effOrConfig.config || effOrConfig;
@@ -1890,6 +2037,7 @@ input[type="range"] { touch-action: pan-y; }
   PF.validateParams = validateParams;
   PF.resolveRamp = resolveRamp;
   PF.makeEffect = makeEffect;
+  PF.PreviewFrames = PreviewFrames;
   PF.makeCombo = makeCombo;
   PF.recipeToJSON = recipeToJSON;
   PF.recipeFromJSON = recipeFromJSON;
@@ -3768,6 +3916,7 @@ input[type="range"] { touch-action: pan-y; }
       const padding = Math.max(0, Math.min(32, job.padding === undefined ? 2 : job.padding | 0));
       const maxPage = Math.max(256, Math.min(8192, job.maxPage === undefined ? 4096 : job.maxPage | 0));
       const cell = size;
+      if (cell > maxPage) throw new RangeError('Sprite sheet page is smaller than one frame');
       const step = cell + padding;
       const cols = Math.max(1, Math.floor((maxPage - padding) / step));
       const rows = cols;
@@ -3776,16 +3925,15 @@ input[type="range"] { touch-action: pan-y; }
       const zip = new ZIP.ZipWriter();
       const frameRects = [];   // {index,page,x,y,w,h,timeSec,anchor}
       const pageMeta = [];
-      /* 实际页宽 = cols*step ≤ maxPage：页缓冲按真实尺寸预分配（旧实现按 maxPage²
-       * 多留出最大 10~15% 死空间），blit 以 pageW 为行距，编码字节不变 */
+      /* 短动画只分配实际使用的行，保留原有页宽、坐标和透明间隔。 */
       const pageW = Math.min(maxPage, cols * step);
-      const compOutPage = new Uint8ClampedArray(pageW * pageW * 4); // 单页缓冲复用
-      const clearPage = compOutPage.fill.bind(compOutPage, 0);
+      const pageH = Math.min(maxPage, Math.ceil(Math.min(total, perPage) / cols) * step);
+      const compOutPage = new Uint8ClampedArray(pageW * pageH * 4);
       let page = 0, idxInPage = 0;
       for (let k = 0; k < total; k++) {
         if (shouldCancel()) return { kind, cancelled: true, done: k, pages };
         await yieldMacrotask();
-        if (idxInPage === 0) clearPage();
+        if (idxInPage === 0 && page > 0) compOutPage.fill(0);
         compOut = renderFrameRGBA(eff, k, R, compOut);
         const col = idxInPage % cols, row = (idxInPage / cols) | 0;
         const px = col * step, py = row * step;
@@ -3800,7 +3948,7 @@ input[type="range"] { touch-action: pan-y; }
         if (idxInPage === perPage || k === total - 1) {
           const usedRows = row + 1;
           /* 页宽 = cols*step，页高 = usedRows*step（单元格内含 padding 间隙） */
-          const pw = Math.min(maxPage, cols * step);
+          const pw = pageW;
           const ph = Math.min(maxPage, usedRows * step);
           const png = await PNG.encodePNG(compOutPage, pw, ph);
           const fn = name + '_sheet_' + String(page).padStart(2, '0') + '.png';
@@ -3886,13 +4034,28 @@ input[type="range"] { touch-action: pan-y; }
     'top.options': '预览选项',
     'tl.seek': '预览帧',
     'top.reduceFlash': '抑制剧烈闪烁',
+    'top.eco': '省电预览 · 30 FPS',
+    'top.ecoTip': '只限制预览刷新率，逐帧操作和导出仍为 60 FPS',
     'top.stage': '测试场',
     'top.attackTest': '▶ 攻击测试',
-    'top.attackTestTip': '播放所选攻击模式',
+    'top.attackTestTip': '播放所选攻击模式 (T)',
     'top.attackPattern': '攻击模式',
     'top.singleStrike': '单次攻击',
     'top.doubleStrike': '二连击',
     'top.strikeProgress': '攻击 {0} / {1}',
+    'bg.label': '背景',
+    'bg.dark': '暗色',
+    'bg.darkTip': '深色纯底背景',
+    'bg.checker': '透明格',
+    'bg.checkerTip': 'Alpha 透明棋盘格（检查像素透明度）',
+    'bg.light': '亮色',
+    'bg.lightTip': '浅色背景（检查亮色与烟雾对比）',
+    'bg.grid': '网格',
+    'bg.gridTip': '游戏地砖网格背景',
+    'sfx.off': '🔇 音效',
+    'sfx.on': '🔊 音效',
+    'sfx.tip': '切换复古合成音效（默认静音）',
+    'preview.clickTip': '点击画布重播特效（开启测试场时触发攻击测试）',
     'panel.templates': '模板库',
     'cat.all': '全部',
     'panel.favs': '收藏',
@@ -3905,10 +4068,12 @@ input[type="range"] { touch-action: pan-y; }
     'project.saveFailed': '无法写入本地项目存档。',
     'project.restoreFailed': '无法读取这个项目存档。',
     'favs.hint': '在参数面板点 ☆ 收藏当前配方',
-    'tl.playTip': '播放/暂停',
-    'tl.prevTip': '上一帧',
-    'tl.nextTip': '下一帧',
-    'tl.restartTip': '回到起点',
+    'tl.playTip': '播放/暂停 (Space)',
+    'tl.prevTip': '上一帧 (←)',
+    'tl.nextTip': '下一帧 (→)',
+    'tl.restartTip': '回到起点 (R)',
+    'tl.poster': '封面帧',
+    'tl.posterTip': '暂停在模板推荐帧，方便微调和导出 (P)',
     'tl.speedTip': '播放速度',
     'panel.recipe': '文字配方',
     'panel.recipeNote': '（离线词典·支持范围有限）',
@@ -3917,21 +4082,34 @@ input[type="range"] { touch-action: pan-y; }
     'recipe.examples': '示例',
     'panel.params': '参数',
     'param.seed': '种子',
+    'param.diceTip': '随机种子 (D)',
     'param.loop': '循环',
     'param.canvas': '画布',
     'param.budget': '预算',
     'param.budgetTip': '活动粒子上限',
+    'param.customColorTip': '自定义十六进制色板',
     'param.variant': '🎲 一键变体',
+    'param.variantTip': '生成新变体 (V)',
+    'param.variantGrid': '🎲×4 对比',
+    'param.variantGridTip': '并排生成 4 个可视化变体缩略图',
+    'param.variantCompareTitle': '点击缩略图立即应用',
+    'param.variantRefreshTip': '换一批 4 个变体',
+    'param.variantCloseTip': '关闭对比',
     'param.variantStyleTip': '变体幅度',
     'variant.subtle': '轻微',
     'variant.normal': '标准',
     'variant.wild': '狂野',
     'param.undo': '↶ 撤销',
-    'param.undoTip': '撤销',
+    'param.undoTip': '撤销 (Ctrl+Z)',
     'param.favTip': '收藏当前配方',
     'param.lockTip': '锁定后一键变体不改变此项',
     'panel.combo': '组合器',
     'panel.comboNote': '（最多 4 层）',
+    'combo.presets': '精选预设',
+    'combo.preset.boss_ultimate': 'Boss 终极奥义',
+    'combo.preset.flame_slash': '烈焰斩击连招',
+    'combo.preset.holy_awakening': '圣光觉醒',
+    'combo.preset.storm_strike': '雷霜风暴斩',
     'combo.layer': '层{0}',
     'combo.start': '开始',
     'combo.dur': '时长',
@@ -3946,6 +4124,10 @@ input[type="range"] { touch-action: pan-y; }
     'export.sheet': 'Sprite Sheet',
     'export.batch': '批量导出分类',
     'export.recipe': '配方 JSON',
+    'export.share': '复制分享链接',
+    'export.shareTip': '将当前配方编码到 URL 并复制链接',
+    'export.importRecipe': '导入配方 JSON',
+    'export.importRecipeTip': '从本地 .json 文件导入单效果或组合配方',
     'export.maxPage': '帧页上限',
     'export.padding': '间距',
     'export.cancel': '取消',
@@ -3962,6 +4144,13 @@ input[type="range"] { touch-action: pan-y; }
     'toast.exportDone': '导出完成 ✓',
     'toast.exportFail': '导出失败: ',
     'toast.workerError': 'Worker 错误: ',
+    'toast.shareCopied': '分享链接已复制到剪贴板 ✓',
+    'toast.shareHashOnly': '已更新地址栏链接（请手动复制 URL）',
+    'toast.shareLoadOk': '已加载分享配方 ✓',
+    'toast.shareLoadFail': '分享链接无效或已损坏',
+    'toast.importOk': '配方 JSON 已导入 ✓',
+    'toast.importFail': '导入配方失败: ',
+    'toast.presetApplied': '已应用预设: {0}',
     'fav.promptName': '收藏名称：',
     'fav.comboPrefix': '组合×{0}',
     'fav.delTip': '删除',
@@ -3985,7 +4174,7 @@ input[type="range"] { touch-action: pan-y; }
     'stage.sheet': '精灵表',
     'stage.batch': '批量',
     'stage.recipe': '配方',
-    'hud.target': 'FPS {0}  (目标 60)',
+    'hud.target': 'FPS {0}  (目标 {1})',
     'hud.sim': '模拟 {0}ms  合成+绘制 {1}ms',
     'hud.budget': '粒子预算 {0} / {1}',
     'hud.canvas': '画布 {0}px  帧 {1}',
@@ -4003,13 +4192,28 @@ input[type="range"] { touch-action: pan-y; }
     'top.options': 'Preview options',
     'tl.seek': 'Preview frame',
     'top.reduceFlash': 'Tone down flashes',
+    'top.eco': 'Eco preview · 30 FPS',
+    'top.ecoTip': 'Limit preview refresh only. Frame stepping and exports stay at 60 FPS.',
     'top.stage': 'Test stage',
     'top.attackTest': '▶ Attack test',
-    'top.attackTestTip': 'Play the selected attack pattern',
+    'top.attackTestTip': 'Play the selected attack pattern (T)',
     'top.attackPattern': 'Attack pattern',
     'top.singleStrike': 'Single strike',
     'top.doubleStrike': 'Double strike',
     'top.strikeProgress': 'Strike {0} / {1}',
+    'bg.label': 'Backdrop',
+    'bg.dark': 'Dark',
+    'bg.darkTip': 'Solid dark backdrop',
+    'bg.checker': 'Alpha',
+    'bg.checkerTip': 'Alpha checkerboard (inspect pixel transparency)',
+    'bg.light': 'Light',
+    'bg.lightTip': 'Light backdrop (inspect smoke and bright edges)',
+    'bg.grid': 'Tile Grid',
+    'bg.gridTip': 'Game tile grid backdrop',
+    'sfx.off': '🔇 SFX',
+    'sfx.on': '🔊 SFX',
+    'sfx.tip': 'Toggle retro Web Audio SFX (muted by default)',
+    'preview.clickTip': 'Click canvas to cast / replay (triggers Attack Test when Test Stage is on)',
     'panel.templates': 'Templates',
     'cat.all': 'All',
     'panel.favs': 'Favorites',
@@ -4022,10 +4226,12 @@ input[type="range"] { touch-action: pan-y; }
     'project.saveFailed': 'Could not write the local project save.',
     'project.restoreFailed': 'Could not read this project save.',
     'favs.hint': 'Click ☆ in the parameter panel to save the current recipe',
-    'tl.playTip': 'Play / pause',
-    'tl.prevTip': 'Previous frame',
-    'tl.nextTip': 'Next frame',
-    'tl.restartTip': 'Back to start',
+    'tl.playTip': 'Play / pause (Space)',
+    'tl.prevTip': 'Previous frame (←)',
+    'tl.nextTip': 'Next frame (→)',
+    'tl.restartTip': 'Back to start (R)',
+    'tl.poster': 'Poster',
+    'tl.posterTip': 'Pause on the recommended frame to fine-tune or export (P)',
     'tl.speedTip': 'Playback speed',
     'panel.recipe': 'Recipe',
     'panel.recipeNote': '(offline dictionary · limited scope)',
@@ -4034,21 +4240,34 @@ input[type="range"] { touch-action: pan-y; }
     'recipe.examples': 'Example',
     'panel.params': 'Parameters',
     'param.seed': 'Seed',
+    'param.diceTip': 'Random seed (D)',
     'param.loop': 'Loop',
     'param.canvas': 'Canvas',
     'param.budget': 'Budget',
     'param.budgetTip': 'Max active particles',
+    'param.customColorTip': 'Custom hex color tint',
     'param.variant': '🎲 Variate',
+    'param.variantTip': 'Generate new variant (V)',
+    'param.variantGrid': '🎲×4 Compare',
+    'param.variantGridTip': 'Generate 4 visual variants side-by-side',
+    'param.variantCompareTitle': 'Click any variant to apply',
+    'param.variantRefreshTip': 'Roll 4 new variants',
+    'param.variantCloseTip': 'Close compare',
     'param.variantStyleTip': 'Variation strength',
     'variant.subtle': 'Subtle',
     'variant.normal': 'Standard',
     'variant.wild': 'Wild',
     'param.undo': '↶ Undo',
-    'param.undoTip': 'Undo',
+    'param.undoTip': 'Undo (Ctrl+Z)',
     'param.favTip': 'Save current recipe',
     'param.lockTip': 'Locked items are kept by one-click variation',
     'panel.combo': 'Combiner',
     'panel.comboNote': '(up to 4 layers)',
+    'combo.presets': 'Presets',
+    'combo.preset.boss_ultimate': 'Boss Ultimate',
+    'combo.preset.flame_slash': 'Flame Slash Combo',
+    'combo.preset.holy_awakening': 'Holy Awakening',
+    'combo.preset.storm_strike': 'Storm Strike',
     'combo.layer': 'Layer {0}',
     'combo.start': 'Start',
     'combo.dur': 'Length',
@@ -4063,6 +4282,10 @@ input[type="range"] { touch-action: pan-y; }
     'export.sheet': 'Sprite Sheet',
     'export.batch': 'Batch export category',
     'export.recipe': 'Recipe JSON',
+    'export.share': 'Copy Share Link',
+    'export.shareTip': 'Encode current recipe into a shareable URL',
+    'export.importRecipe': 'Import Recipe JSON',
+    'export.importRecipeTip': 'Import a single or combo recipe from a .json file',
     'export.maxPage': 'Max page size',
     'export.padding': 'Padding',
     'export.cancel': 'Cancel',
@@ -4079,6 +4302,13 @@ input[type="range"] { touch-action: pan-y; }
     'toast.exportDone': 'Export finished ✓',
     'toast.exportFail': 'Export failed: ',
     'toast.workerError': 'Worker error: ',
+    'toast.shareCopied': 'Share link copied to clipboard ✓',
+    'toast.shareHashOnly': 'Share URL updated in address bar (copy manually)',
+    'toast.shareLoadOk': 'Shared recipe loaded ✓',
+    'toast.shareLoadFail': 'Invalid or corrupted share link',
+    'toast.importOk': 'Recipe JSON imported ✓',
+    'toast.importFail': 'Recipe import failed: ',
+    'toast.presetApplied': 'Preset applied: {0}',
     'fav.promptName': 'Favorite name:',
     'fav.comboPrefix': 'Combo×{0}',
     'fav.delTip': 'Delete',
@@ -4102,7 +4332,7 @@ input[type="range"] { touch-action: pan-y; }
     'stage.sheet': 'Sprite sheet',
     'stage.batch': 'Batch',
     'stage.recipe': 'Recipe',
-    'hud.target': 'FPS {0}  (target 60)',
+    'hud.target': 'FPS {0}  (target {1})',
     'hud.sim': 'Sim {0}ms  Composite+draw {1}ms',
     'hud.budget': 'Particle budget {0} / {1}',
     'hud.canvas': 'Canvas {0}px  Frame {1}',
@@ -4343,7 +4573,7 @@ input[type="range"] { touch-action: pan-y; }
 <!-- inline: src/ui/app.js -->
 <script>
 /* PixelForge 特效工厂 —— 主控制器
- * 预览循环：连续时间 t 渲染（与导出 t=k/60 共用同一求值路径 → 天然一致）
+ * 预览循环：普通预览对齐导出的 60 FPS 整数帧，攻击测试按连续时间叠加。
  * 打开即播：boot 完成后立即播放“魔法爆炸”完整四阶段效果。
  */
 (function () {
@@ -4371,6 +4601,9 @@ input[type="range"] { touch-action: pan-y; }
     stageOn: false,
     stageMode: 'single',
     stageT: -1,          // -1 = 未触发
+    stageSfxMask: 0,     // 当前攻击测试已触发音效的击打位掩码
+    backdrop: 'dark',    // dark | checker | light | grid
+    sfxOn: false,        // 复古合成音效（默认静音）
     reduceFlash: false,
     shake: true,
     hudOn: false,
@@ -4382,8 +4615,14 @@ input[type="range"] { touch-action: pan-y; }
   if (!Array.isArray(S.favs)) S.favs = [];
   S.favs = S.favs.filter(f => f && typeof f.label === 'string' && f.config && typeof f.config === 'object');
   let previewDirty = true;
+  const eco = $('tgl-eco');
+  try { eco.checked = localStorage.getItem('pf.eco') === '1'; } catch (e) { /* 仅本次生效 */ }
+  let previewFPS = eco.checked ? 30 : PF.FPS;
+  let exampleIdx = 0;
+  let variantCompareItems = null;
 
   const R = new PF.CpuRaster(256);
+  const previewFrames = new PF.PreviewFrames((navigator.deviceMemory <= 4 ? 8 : 36) * 1024 * 1024);
   const offCanvas = document.createElement('canvas');
   const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
   const disp = $('preview');
@@ -4391,6 +4630,179 @@ input[type="range"] { touch-action: pan-y; }
   let compositeImage = offCtx.createImageData(R.size, R.size);
   const shakeOffset = [0, 0];
   const renderOptions = {};
+
+  /* ---------- 4 模式预览背景缓存 ---------- */
+  let checkerPattern = null;
+  let gridPattern = null;
+  function getBackdropPattern(kind) {
+    if (kind === 'checker') {
+      if (!checkerPattern) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 24;
+        const g = c.getContext('2d');
+        g.fillStyle = '#6c727e';
+        g.fillRect(0, 0, 24, 24);
+        g.fillStyle = '#8d94a2';
+        g.fillRect(0, 0, 12, 12);
+        g.fillRect(12, 12, 12, 12);
+        checkerPattern = dctx.createPattern(c, 'repeat');
+      }
+      return checkerPattern;
+    }
+    if (kind === 'grid') {
+      if (!gridPattern) {
+        const c = document.createElement('canvas');
+        c.width = c.height = 32;
+        const g = c.getContext('2d');
+        g.fillStyle = '#1b221e';
+        g.fillRect(0, 0, 32, 32);
+        g.fillStyle = '#202924';
+        g.fillRect(0, 0, 16, 16);
+        g.fillRect(16, 16, 16, 16);
+        g.strokeStyle = '#2e3b33';
+        g.lineWidth = 1;
+        g.strokeRect(0.5, 0.5, 31, 31);
+        g.fillStyle = '#3d4f43';
+        g.fillRect(0, 0, 2, 2);
+        gridPattern = dctx.createPattern(c, 'repeat');
+      }
+      return gridPattern;
+    }
+    return null;
+  }
+  function drawBackdrop(ctx, w, h) {
+    if (S.backdrop === 'checker') {
+      ctx.fillStyle = getBackdropPattern('checker') || '#787e8a';
+      ctx.fillRect(0, 0, w, h);
+    } else if (S.backdrop === 'light') {
+      ctx.fillStyle = '#e6eaf0';
+      ctx.fillRect(0, 0, w, h);
+    } else if (S.backdrop === 'grid') {
+      ctx.fillStyle = getBackdropPattern('grid') || '#1b221e';
+      ctx.fillRect(0, 0, w, h);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(223,180,123,0.16)';
+      ctx.lineWidth = 1;
+      const cx = (w * 0.5) | 0;
+      const cy = (h * 0.5) | 0;
+      ctx.beginPath();
+      ctx.moveTo(cx + 0.5, 0); ctx.lineTo(cx + 0.5, h);
+      ctx.moveTo(0, cy + 0.5); ctx.lineTo(w, cy + 0.5);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#0a0c10';
+      ctx.fillRect(0, 0, w, h);
+    }
+  }
+
+  /* ---------- 纯 Web Audio 复古程序化音效（零外部音频，默认静音） ---------- */
+  let audioCtx = null;
+  let noiseBuf = null;
+  let lastSfxMs = 0;
+  function ensureAudio() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    if (!noiseBuf) {
+      const len = audioCtx.sampleRate;
+      noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
+    return audioCtx;
+  }
+  function currentSfxCategory() {
+    if (S.isCombo && S.config.items && S.config.items.length) {
+      const first = PF.TEMPLATES[S.config.items[0].config.template];
+      return first ? first.category : 'explosion';
+    }
+    const def = PF.TEMPLATES[S.config.template];
+    return def ? def.category : 'explosion';
+  }
+  function playSfx(category) {
+    if (!S.sfxOn) return;
+    const nowMs = performance.now();
+    if (nowMs - lastSfxMs < 110) return;
+    lastSfxMs = nowMs;
+    try {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const cat = category || currentSfxCategory();
+      const t = ctx.currentTime;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.2, t);
+      master.connect(ctx.destination);
+
+      const addNoise = (dur, filterType, fStart, fEnd, vol) => {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuf;
+        const flt = ctx.createBiquadFilter();
+        flt.type = filterType;
+        flt.frequency.setValueAtTime(fStart, t);
+        if (fEnd && fEnd !== fStart) flt.frequency.exponentialRampToValueAtTime(Math.max(40, fEnd), t + dur);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        src.connect(flt); flt.connect(g); g.connect(master);
+        src.start(t); src.stop(t + dur + 0.02);
+      };
+      const addTone = (type, fStart, fEnd, dur, vol, delay) => {
+        const st = t + (delay || 0);
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(fStart, st);
+        if (fEnd && fEnd !== fStart) osc.frequency.exponentialRampToValueAtTime(Math.max(20, fEnd), st + dur);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol, st);
+        g.gain.exponentialRampToValueAtTime(0.001, st + dur);
+        osc.connect(g); g.connect(master);
+        osc.start(st); osc.stop(st + dur + 0.02);
+      };
+
+      if (cat === 'explosion') {
+        addTone('triangle', 135, 30, 0.36, 0.9);
+        addNoise(0.44, 'lowpass', 1500, 160, 0.8);
+      } else if (cat === 'fire') {
+        addNoise(0.36, 'bandpass', 420, 1150, 0.65);
+        addTone('triangle', 105, 52, 0.28, 0.45);
+      } else if (cat === 'lightning') {
+        const osc = ctx.createOscillator();
+        osc.type = 'square';
+        const steps = [1380, 560, 1180, 320, 740, 190];
+        steps.forEach((f, i) => osc.frequency.setValueAtTime(f, t + i * 0.032));
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.42, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+        osc.connect(g); g.connect(master);
+        osc.start(t); osc.stop(t + 0.26);
+        addNoise(0.22, 'highpass', 2200, 900, 0.55);
+      } else if (cat === 'magic') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          addTone('triangle', f, f * 1.015, 0.22, 0.35, i * 0.045);
+        });
+      } else if (cat === 'smoke') {
+        addNoise(0.36, 'lowpass', 620, 160, 0.45);
+      } else if (cat === 'water') {
+        addTone('sine', 280, 860, 0.16, 0.55);
+        addNoise(0.22, 'bandpass', 1900, 900, 0.45);
+      } else if (cat === 'hit') {
+        addTone('sawtooth', 580, 82, 0.12, 0.65);
+        addNoise(0.11, 'bandpass', 1800, 420, 0.65);
+      } else {
+        addTone('square', 784, 784, 0.09, 0.28, 0);
+        addTone('triangle', 1175, 1175, 0.16, 0.42, 0.065);
+      }
+    } catch (e) { /* 浏览器禁止或无 AudioContext 时静默忽略 */ }
+  }
+  function updateSfxButton() {
+    const btn = $('btn-sfx');
+    if (!btn) return;
+    btn.textContent = S.sfxOn ? T('sfx.on') : T('sfx.off');
+    btn.classList.toggle('on', S.sfxOn);
+    btn.setAttribute('aria-pressed', String(S.sfxOn));
+  }
 
   function toast(msg, err) {
     const el = $('toast');
@@ -4415,6 +4827,7 @@ input[type="range"] { touch-action: pan-y; }
     if (offCanvas.width !== R.size || offCanvas.height !== R.size) offCanvas.width = offCanvas.height = R.size;
     S.t = frame / PF.FPS;
     S.stageT = -1;
+    S.stageSfxMask = 0;
     fitDisplay();
     renderNow();   // 立即出画面（后台节流下 rAF 可能延迟）
     return true;
@@ -4429,6 +4842,7 @@ input[type="range"] { touch-action: pan-y; }
 
   function currentDuration() { return S.eff ? S.eff.durationSec : 2; }
   function frameCount() { return S.eff ? S.eff.frameCount() : 132; }
+  function currentFrame() { return Math.min(frameCount() - 1, Math.round(S.t * PF.FPS)); }
 
   /* ---------- 显示尺寸自适应 ---------- */
   function fitDisplay() {
@@ -4480,9 +4894,10 @@ input[type="range"] { touch-action: pan-y; }
       cell.title = I18N.tplDesc(def) || I18N.tplName(def);
       cell.onclick = () => {
         pushUndo();
+        hideVariantCompare();
         S.config = { template: id, params: {}, seed: PF.rng.randomSeed(), loop: def.loop, budget: +$('budget').value || 1000, canvasSize: +$('canvas-size').value };
         S.locks = {};
-        if (buildEffect()) { buildParams(); buildGrid(); updateNameplate(); }
+        if (buildEffect()) { buildParams(); buildGrid(); updateNameplate(); playSfx(); }
       };
       grid.appendChild(cell);
     }
@@ -4566,9 +4981,42 @@ input[type="range"] { touch-action: pan-y; }
           el.title = o;
           el.setAttribute('aria-label', I18N.paramLabel(s.label) + ': ' + o);
           el.setAttribute('aria-pressed', String(o === cur));
-          el.onclick = () => { S.config.params[s.key] = o; applyParamLive(); buildParams(); };
+          el.onclick = () => { pushUndo(); S.config.params[s.key] = o; applyParamLive(); buildParams(); };
           sw.appendChild(el);
         }
+        /* 自定义 Hex 拾色器：直连 PF.palette.resolveRamp(hex) 一键染色 */
+        const isHex = typeof cur === 'string' && /^#[0-9a-fA-F]{3,6}$/.test(cur);
+        const expandHex = h => h.length === 4 ? ('#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]) : h;
+        const initHex = isHex ? expandHex(cur) : PF.intToHex(PF.palette.resolveRamp(cur).sample(0.55));
+        const customWrap = document.createElement('label');
+        customWrap.className = 'swatch custom-color' + (isHex ? ' on' : '');
+        customWrap.style.background = isHex ? rampSwatch(initHex) : 'conic-gradient(#ff4d4d,#ffc83e,#4ade80,#38bdf8,#a855f7,#ff4d4d)';
+        customWrap.title = T('param.customColorTip') + (isHex ? ' (' + initHex + ')' : '');
+        const customIcon = document.createElement('span');
+        customIcon.setAttribute('aria-hidden', 'true');
+        customIcon.textContent = isHex ? '●' : '+';
+        const picker = document.createElement('input');
+        picker.type = 'color';
+        picker.value = initHex;
+        picker.setAttribute('aria-label', T('param.customColorTip'));
+        let customUndoPushed = false;
+        picker.oninput = () => {
+          if (!customUndoPushed) { pushUndo(); customUndoPushed = true; }
+          const hex = picker.value;
+          S.config.params[s.key] = hex;
+          customWrap.style.background = rampSwatch(hex);
+          customWrap.title = T('param.customColorTip') + ' (' + hex + ')';
+          customIcon.textContent = '●';
+          sw.querySelectorAll('.swatch').forEach(b => {
+            const active = b === customWrap;
+            b.classList.toggle('on', active);
+            if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', String(active));
+          });
+          applyParamLive();
+        };
+        picker.onchange = () => { customUndoPushed = false; };
+        customWrap.append(customIcon, picker);
+        sw.appendChild(customWrap);
         row.append(lock, name, sw);
       } else if (s.type === 'bool') {
         const cb = document.createElement('input');
@@ -4595,7 +5043,7 @@ input[type="range"] { touch-action: pan-y; }
     const n = frameCount();
     const sc = $('scrub');
     if (+sc.max !== n - 1) sc.max = n - 1;
-    const f = Math.round(S.t * PF.FPS) % n;
+    const f = currentFrame();
     if (+sc.value !== f) sc.value = f;
     const label = f + ' / ' + n;
     if ($('frame-label').textContent !== label) $('frame-label').textContent = label;
@@ -4604,37 +5052,79 @@ input[type="range"] { touch-action: pan-y; }
     S.playing = !S.playing;
     $('btn-play').textContent = S.playing ? '⏸' : '▶';
   };
-  function stepFrame(d) {
+  function seekFrame(frame) {
     S.playing = false;
+    S.stageT = -1;
+    S.stageSfxMask = 0;
     $('btn-play').textContent = '▶';
+    S.t = frame / PF.FPS;
+    renderNow();
+  }
+  function stepFrame(d) {
     const n = frameCount();
-    const f = ((Math.round(S.t * 60) % n) + n + d) % n;
-    S.t = f / 60;
+    seekFrame((currentFrame() + n + d) % n);
+  }
+  function restartPreview(withSfx) {
+    S.t = 0;
+    S.stageT = -1;
+    S.stageSfxMask = 0;
+    S.playing = true;
+    $('btn-play').textContent = '⏸';
+    renderNow();
+    if (withSfx) playSfx();
+  }
+  function triggerAttackTest() {
+    S.stageOn = true;
+    $('tgl-stage').checked = true;
+    S.stageT = 0;
+    S.stageSfxMask = 0;
+    S.t = 0;
     renderNow();
   }
   $('btn-prev').onclick = () => stepFrame(-1);
   $('btn-next').onclick = () => stepFrame(1);
-  $('btn-restart').onclick = () => { S.t = 0; S.stageT = -1; renderNow(); };
+  $('btn-restart').onclick = () => restartPreview(true);
+  $('btn-poster').onclick = () => {
+    if (S.eff) seekFrame(Math.min(frameCount() - 1, Math.round(S.eff.thumbTime() * PF.FPS)));
+  };
   $('speed').onchange = e => { S.speed = +e.target.value; };
-  $('scrub').oninput = e => {
-    S.playing = false;
-    $('btn-play').textContent = '▶';
-    S.t = (+e.target.value) / 60;
-    renderNow();       // 拖动即渲染，不等下一帧 rAF
+  $('scrub').oninput = e => seekFrame(+e.target.value);
+  /* 点击预览画布：立即施放 / 重播（测试场模式下触发攻击测试） */
+  disp.onclick = () => {
+    if (S.stageOn) triggerAttackTest();
+    else restartPreview(true);
   };
 
-  /* ---------- 顶栏开关 ---------- */
-  $('tgl-shake').onchange = e => { S.shake = e.target.checked; previewDirty = true; };
-  $('tgl-flash').onchange = e => { S.reduceFlash = e.target.checked; previewDirty = true; };
-  $('tgl-stage').onchange = e => { S.stageOn = e.target.checked; if (S.stageOn) S.stageT = -1; previewDirty = true; };
-  $('stage-mode').onchange = e => { S.stageMode = e.target.value; S.stageT = -1; previewDirty = true; };
-  $('btn-stage-play').onclick = () => {
-    S.stageOn = true;
-    $('tgl-stage').checked = true;
-    S.stageT = 0;
-    S.t = 0;
+  /* ---------- 预览栏与顶栏开关 ---------- */
+  $('bg-switch').onclick = e => {
+    const btn = e.target.closest('.bg-btn');
+    if (!btn) return;
+    const mode = btn.dataset.bg;
+    if (!mode || S.backdrop === mode) return;
+    S.backdrop = mode;
+    $('bg-switch').querySelectorAll('.bg-btn').forEach(b => {
+      const on = b.dataset.bg === mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    previewDirty = true;
     renderNow();
   };
+  $('btn-sfx').onclick = () => {
+    S.sfxOn = !S.sfxOn;
+    updateSfxButton();
+    if (S.sfxOn) playSfx();
+  };
+  $('tgl-shake').onchange = e => { S.shake = e.target.checked; previewDirty = true; };
+  $('tgl-flash').onchange = e => { S.reduceFlash = e.target.checked; previewDirty = true; };
+  eco.onchange = () => {
+    previewFPS = eco.checked ? 30 : PF.FPS;
+    try { localStorage.setItem('pf.eco', eco.checked ? '1' : '0'); } catch (e) { /* 仅本次生效 */ }
+    previewDirty = true;
+  };
+  $('tgl-stage').onchange = e => { S.stageOn = e.target.checked; if (S.stageOn) { S.stageT = -1; S.stageSfxMask = 0; } previewDirty = true; };
+  $('stage-mode').onchange = e => { S.stageMode = e.target.value; S.stageT = -1; S.stageSfxMask = 0; previewDirty = true; };
+  $('btn-stage-play').onclick = () => triggerAttackTest();
   $('btn-hud').onclick = () => { S.hudOn = !S.hudOn; $('hud').classList.toggle('hidden', !S.hudOn); previewDirty = true; };
 
   /* ---------- 文字配方 ---------- */
@@ -4691,18 +5181,22 @@ input[type="range"] { touch-action: pan-y; }
       canvasSize: +$('canvas-size').value,
     };
     S.locks = {};
+    hideVariantCompare();
     $('loop-tgl').checked = S.config.loop;
-    if (buildEffect()) { buildParams(); buildGrid(); updateNameplate(); }
+    if (buildEffect()) { buildParams(); buildGrid(); updateNameplate(); playSfx(); }
   };
   $('btn-examples').onclick = () => {
     const ex = I18N.examples();
-    $('recipe-input').value = ex[(Math.random() * ex.length) | 0];
+    if (!ex.length) return;
+    $('recipe-input').value = ex[exampleIdx % ex.length];
+    exampleIdx = (exampleIdx + 1) % ex.length;
+    $('btn-parse').click();
   };
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
   /* ---------- 种子/循环/画布/预算 ---------- */
-  $('seed').onchange = e => { pushUndo(); S.config.seed = +e.target.value | 0; if (buildEffect()) updateNameplate(); };
-  $('btn-dice').onclick = () => { pushUndo(); S.config.seed = PF.rng.randomSeed(); $('seed').value = S.config.seed; if (buildEffect()) updateNameplate(); };
+  $('seed').onchange = e => { pushUndo(); S.config.seed = +e.target.value | 0; if (buildEffect()) { updateNameplate(); playSfx(); } };
+  $('btn-dice').onclick = () => { pushUndo(); S.config.seed = PF.rng.randomSeed(); $('seed').value = S.config.seed; if (buildEffect()) { updateNameplate(); playSfx(); } };
   $('loop-tgl').onchange = e => {
     pushUndo();
     S.config.loop = e.target.checked;
@@ -4712,7 +5206,72 @@ input[type="range"] { touch-action: pan-y; }
   $('canvas-size').onchange = e => { pushUndo(); S.config.canvasSize = +e.target.value; if (buildEffect()) { buildParams(); updateNameplate(); } };
   $('budget').onchange = e => { pushUndo(); S.config.budget = +e.target.value | 0; if (buildEffect()) updateNameplate(); };
 
-  /* ---------- 变体 / 撤销 / 收藏 ---------- */
+  /* ---------- 变体 / 4-Up 对比 / 撤销 / 收藏 ---------- */
+  function renderConfigThumb(cfg) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 72;
+    const ctx = c.getContext('2d');
+    const r2 = new PF.CpuRaster(72);
+    try {
+      const copy = Object.assign({}, cfg, { canvasSize: 72 });
+      const eff = PF.makeEffect(copy);
+      eff.renderFrame(Math.min(eff.frameCount() - 1, Math.round(eff.thumbTime() * 60)), r2);
+      const out = r2.composite(null, true);
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(out), 72, 72), 0, 0);
+    } catch (e) { /* 缩略图失败不阻断 */ }
+    return c.toDataURL();
+  }
+  function hideVariantCompare() {
+    variantCompareItems = null;
+    const box = $('variant-compare');
+    if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+  }
+  function renderVariantCompare(keepItems) {
+    if (S.isCombo) { toast(T('toast.comboNoVariant'), true); hideVariantCompare(); return; }
+    const box = $('variant-compare');
+    const style = $('variant-style').value;
+    if (!keepItems || !variantCompareItems) {
+      variantCompareItems = [];
+      for (let i = 0; i < 4; i++) {
+        const cfg = PF.variant.mutateStyled(S.config, S.locks, style);
+        variantCompareItems.push({ cfg, thumb: renderConfigThumb(cfg) });
+      }
+    }
+    box.classList.remove('hidden');
+    box.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'vc-head';
+    head.innerHTML = '<span class="dim small">' + esc(T('param.variantCompareTitle')) + '</span><div class="vc-actions">' +
+      '<button type="button" class="mini vc-reroll" title="' + esc(T('param.variantRefreshTip')) + '">↻</button>' +
+      '<button type="button" class="mini vc-close" title="' + esc(T('param.variantCloseTip')) + '">✕</button></div>';
+    head.querySelector('.vc-reroll').onclick = () => renderVariantCompare(false);
+    head.querySelector('.vc-close').onclick = () => hideVariantCompare();
+    box.appendChild(head);
+    const grid = document.createElement('div');
+    grid.className = 'vc-grid';
+    variantCompareItems.forEach((item, idx) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'vc-card' + (S.config.seed === item.cfg.seed && S.config.template === item.cfg.template ? ' on' : '');
+      const colorTag = item.cfg.params && item.cfg.params.color ? String(item.cfg.params.color) : ('#' + (idx + 1));
+      card.innerHTML = '<img alt="" width="72" height="72" src="' + item.thumb + '"><span class="vc-meta">' + esc(colorTag) + '</span>';
+      card.title = '#' + (idx + 1) + ' · seed ' + item.cfg.seed;
+      card.onclick = () => {
+        pushUndo();
+        S.config = JSON.parse(JSON.stringify(item.cfg));
+        S.config.canvasSize = +$('canvas-size').value;
+        S.config.budget = +$('budget').value || 1000;
+        if (buildEffect()) {
+          buildParams();
+          updateNameplate();
+          playSfx();
+          grid.querySelectorAll('.vc-card').forEach((el, j) => el.classList.toggle('on', j === idx));
+        }
+      };
+      grid.appendChild(card);
+    });
+    box.appendChild(grid);
+  }
   $('btn-variant').onclick = () => {
     if (S.isCombo) { toast(T('toast.comboNoVariant'), true); return; }
     pushUndo();
@@ -4720,8 +5279,9 @@ input[type="range"] { touch-action: pan-y; }
     S.config = PF.variant.mutateStyled(S.config, S.locks, style);
     $('seed').value = S.config.seed;
     $('loop-tgl').checked = !!S.config.loop;
-    if (buildEffect()) { buildParams(); updateNameplate(); }
+    if (buildEffect()) { buildParams(); updateNameplate(); playSfx(); }
   };
+  $('btn-variant-grid').onclick = () => renderVariantCompare(false);
   function pushUndo() {
     S.undo.push(JSON.stringify(S.config));
     if (S.undo.length > 60) S.undo.shift();
@@ -4729,7 +5289,9 @@ input[type="range"] { touch-action: pan-y; }
   $('btn-undo').onclick = () => {
     const j = S.undo.pop();
     if (!j) { toast(T('toast.nothingToUndo')); return; }
+    const prevTpl = S.config.template;
     S.config = JSON.parse(j);
+    if (S.config.items || S.config.template !== prevTpl) hideVariantCompare();
     $('seed').value = S.config.seed || 1;
     $('loop-tgl').checked = !!S.config.loop;
     if (buildEffect()) { buildParams(); buildGrid(); updateNameplate(); }
@@ -4753,16 +5315,117 @@ input[type="range"] { touch-action: pan-y; }
       el.onclick = ev => {
         if (ev.target.classList.contains('del')) { S.favs.splice(i, 1); saveFavs(); renderFavs(); return; }
         pushUndo();
+        hideVariantCompare();
         S.config = JSON.parse(JSON.stringify(f.config));
-        if (buildEffect()) { buildParams(); buildGrid(); updateNameplate(); }
+        if (S.config.items) syncComboSlotsFromConfig(S.config);
+        if (buildEffect()) { buildParams(); buildGrid(); buildComboUI(); updateNameplate(); playSfx(); }
       };
       box.appendChild(el);
     });
   }
 
   /* ---------- 组合器 ---------- */
+  const COMBO_PRESETS = [
+    {
+      id: 'boss_ultimate',
+      layers: [
+        { tpl: 'teleport_warp', start: 0, dur: 1.1, x: 0, y: 0, scale: 1.15 },
+        { tpl: 'lightning_strike', start: 0.45, dur: 1.3, x: 0, y: -0.05, scale: 1.05 },
+        { tpl: 'magic_explosion', start: 0.65, dur: 2.0, x: 0, y: 0, scale: 1.15 },
+        { tpl: 'crit_hit', start: 0.7, dur: 1.0, x: 0, y: 0, scale: 1.1 },
+      ],
+    },
+    {
+      id: 'flame_slash',
+      layers: [
+        { tpl: 'dash_trail', start: 0, dur: 0.75, x: -0.12, y: 0.05, scale: 1.0 },
+        { tpl: 'slash_arc', start: 0.15, dur: 0.9, x: 0, y: 0, scale: 1.1 },
+        { tpl: 'fire_burst', start: 0.35, dur: 1.5, x: 0.1, y: -0.05, scale: 0.95 },
+        { tpl: 'fire_whirl', start: 0.65, dur: 1.6, x: 0.12, y: 0.1, scale: 0.85 },
+      ],
+    },
+    {
+      id: 'holy_awakening',
+      layers: [
+        { tpl: 'heal_glow', start: 0, dur: 2.0, x: 0, y: 0.05, scale: 1.0 },
+        { tpl: 'holy_smite', start: 0.35, dur: 1.9, x: 0, y: 0, scale: 1.0 },
+        { tpl: 'levelup_pillar', start: 0.55, dur: 1.8, x: 0, y: 0, scale: 1.05 },
+        { tpl: 'pickup_sparkle', start: 1.1, dur: 0.9, x: 0, y: -0.15, scale: 1.1 },
+      ],
+    },
+    {
+      id: 'storm_strike',
+      layers: [
+        { tpl: 'frost_nova', start: 0, dur: 1.2, x: 0, y: 0.05, scale: 1.0 },
+        { tpl: 'chain_lightning', start: 0.25, dur: 1.5, x: 0, y: -0.05, scale: 1.0 },
+        { tpl: 'ice_shatter', start: 0.55, dur: 1.4, x: 0.05, y: 0, scale: 1.05 },
+        { tpl: 'hit_impact', start: 0.55, dur: 0.7, x: 0.05, y: 0, scale: 1.0 },
+      ],
+    },
+  ];
   const comboState = { items: [null, null, null, null] };
+  function syncComboSlotsFromConfig(cfg) {
+    const ids = Object.keys(PF.TEMPLATES);
+    for (let i = 0; i < 4; i++) {
+      const layer = cfg && cfg.items && cfg.items[i];
+      if (layer && layer.config && PF.TEMPLATES[layer.config.template]) {
+        comboState.items[i] = {
+          tpl: layer.config.template,
+          start: Number.isFinite(layer.start) ? layer.start : 0,
+          dur: Number.isFinite(layer.dur) ? layer.dur : PF.TEMPLATES[layer.config.template].duration,
+          x: Array.isArray(layer.off) && Number.isFinite(layer.off[0]) ? layer.off[0] : 0,
+          y: Array.isArray(layer.off) && Number.isFinite(layer.off[1]) ? layer.off[1] : 0,
+          scale: Number.isFinite(layer.scale) ? layer.scale : 1,
+          on: true,
+        };
+      } else {
+        comboState.items[i] = { tpl: ids[0], start: 0, dur: 2, x: 0, y: 0, scale: 1, on: false };
+      }
+    }
+  }
+  function buildComboPresets() {
+    const box = $('combo-presets');
+    if (!box) return;
+    box.innerHTML = '<div class="lbl">' + esc(T('combo.presets')) + '</div>';
+    const grid = document.createElement('div');
+    grid.className = 'combo-preset-grid';
+    for (const p of COMBO_PRESETS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'combo-preset';
+      const label = T('combo.preset.' + p.id);
+      btn.textContent = label;
+      btn.title = p.layers.map(l => I18N.tplName(PF.TEMPLATES[l.tpl])).join(' + ');
+      btn.onclick = () => {
+        const ids = Object.keys(PF.TEMPLATES);
+        const items = [];
+        for (let i = 0; i < 4; i++) {
+          const l = p.layers[i];
+          if (l && PF.TEMPLATES[l.tpl]) {
+            comboState.items[i] = { tpl: l.tpl, start: l.start, dur: l.dur, x: l.x, y: l.y, scale: l.scale, on: true };
+            items.push({
+              config: { template: l.tpl, params: {}, seed: PF.rng.randomSeed(), loop: PF.TEMPLATES[l.tpl].loop },
+              start: l.start, dur: l.dur, off: [l.x, l.y], scale: l.scale,
+            });
+          } else {
+            comboState.items[i] = { tpl: ids[0], start: 0, dur: 2, x: 0, y: 0, scale: 1, on: false };
+          }
+        }
+        buildComboUI();
+        pushUndo();
+        hideVariantCompare();
+        S.config = { items, budget: +$('budget').value || 1000, canvasSize: +$('canvas-size').value };
+        if (buildEffect()) {
+          buildParams(); buildGrid(); updateNameplate(); playSfx();
+          toast(fmt('toast.presetApplied', label));
+        }
+      };
+      grid.appendChild(btn);
+    }
+    box.appendChild(grid);
+  }
   function buildComboUI() {
+    buildComboPresets();
     const box = $('combo-slots');
     box.innerHTML = '';
     const ids = Object.keys(PF.TEMPLATES);
@@ -4800,11 +5463,13 @@ input[type="range"] { touch-action: pan-y; }
     }
     if (!items.length) { toast(T('toast.needLayer'), true); return; }
     pushUndo();
+    hideVariantCompare();
     S.config = { items, budget: +$('budget').value || 1000, canvasSize: +$('canvas-size').value };
-    if (buildEffect()) { buildParams(); updateNameplate(); toast(fmt('toast.comboApplied', items.length)); }
+    if (buildEffect()) { buildParams(); buildGrid(); updateNameplate(); playSfx(); toast(fmt('toast.comboApplied', items.length)); }
   };
   $('btn-combo-clear').onclick = () => {
     pushUndo();
+    hideVariantCompare();
     const ids = Object.keys(PF.TEMPLATES);
     S.config = { template: ids[0], params: {}, seed: 1, loop: PF.TEMPLATES[ids[0]].loop, budget: +$('budget').value || 1000, canvasSize: +$('canvas-size').value };
     buildEffect(); buildParams(); buildGrid(); updateNameplate();
@@ -4816,7 +5481,7 @@ input[type="range"] { touch-action: pan-y; }
     const config = { ...S.config, canvasSize: S.eff.canvasSize,
       budget: PF.clamp(S.config.budget || PF.DEFAULT_BUDGET, 64, 4000) };
     const preview = {
-      frame: Math.round(S.t * PF.FPS) % frameCount(),
+      frame: currentFrame(),
       playing: S.playing, speed: S.speed, stageOn: S.stageOn, stageMode: S.stageMode,
       shake: S.shake, reduceFlash: S.reduceFlash, hud: S.hudOn,
     };
@@ -4838,6 +5503,7 @@ input[type="range"] { touch-action: pan-y; }
       if (text === null) { toast(T('project.empty')); return; }
       const { config, effect, preview, editor } = PROJECT.decode(text);
       pushUndo();
+      hideVariantCompare();
       Object.assign(S, {
         config, cat: editor.category, locks: editor.locks,
         playing: preview.playing, speed: preview.speed, stageOn: preview.stageOn,
@@ -4868,7 +5534,8 @@ input[type="range"] { touch-action: pan-y; }
     if (!S.eff) return;
     previewDirty = false;
     const t0 = performance.now();
-    R.clear();
+    if (compositeImage.width !== R.size) compositeImage = offCtx.createImageData(R.size, R.size);
+    if (S.stageOn) R.clear();
     let shakeTime = S.t;
     const progress = $('stage-progress');
     const attackActive = S.stageOn && S.stageT >= 0;
@@ -4878,8 +5545,12 @@ input[type="range"] { touch-action: pan-y; }
       const index = STAGE.attackIndex(S.stageMode, S.stageT);
       STAGE.draw(R, S.stageT - starts[index], renderOptions);
       shakeTime = -1;
-      for (const start of starts) {
-        const effectTime = S.stageT - start - STAGE.WINDUP;
+      for (let i = 0; i < starts.length; i++) {
+        const effectTime = S.stageT - starts[i] - STAGE.WINDUP;
+        if (effectTime >= 0 && !(S.stageSfxMask & (1 << i))) {
+          S.stageSfxMask |= (1 << i);
+          playSfx();
+        }
         if (effectTime < 0 || effectTime >= currentDuration()) continue;
         S.eff.renderLocal(effectTime, R, renderOptions);
         shakeTime = effectTime;
@@ -4887,21 +5558,21 @@ input[type="range"] { touch-action: pan-y; }
       const status = fmt('top.strikeProgress', index + 1, starts.length);
       if (progress.textContent !== status) progress.textContent = status;
       progress.dataset.strike = index + 1;
-    } else {
-      if (S.stageOn) STAGE.draw(R, -1, renderOptions);
+    } else if (S.stageOn) {
+      STAGE.draw(R, -1, renderOptions);
       S.eff.renderLocal(S.t, R, renderOptions);
+    } else {
+      const frame = currentFrame();
+      shakeTime = frame * PF.DT;
+      previewFrames.render(S.eff, frame, R, compositeImage.data, S.reduceFlash);
     }
+    if (S.stageOn) R.composite(compositeImage.data, S.reduceFlash);
     const t1 = performance.now();
-    if (compositeImage.width !== R.size) {
-      compositeImage = offCtx.createImageData(R.size, R.size);
-    }
-    R.composite(compositeImage.data, S.reduceFlash);
     offCtx.putImageData(compositeImage, 0, 0);
     /* 震屏 */
     S.eff.shakeOffset(shakeTime, shakeOffset);
     const q = disp.width / R.size;
-    dctx.fillStyle = '#0a0c10';
-    dctx.fillRect(0, 0, disp.width, disp.height);
+    drawBackdrop(dctx, disp.width, disp.height);
     dctx.save();
     if (S.shake && (shakeOffset[0] || shakeOffset[1])) {
       dctx.translate(shakeOffset[0] * q, shakeOffset[1] * q);
@@ -4913,38 +5584,48 @@ input[type="range"] { touch-action: pan-y; }
     S.msDraw = S.msDraw * 0.9 + (t3 - t1) * 0.1;
     if (S.hudOn) {
       $('hud').textContent =
-        fmt('hud.target', S.fps) + '\n' +
+        fmt('hud.target', S.fps, previewFPS) + '\n' +
         fmt('hud.sim', S.msSim.toFixed(2), S.msDraw.toFixed(2)) + '\n' +
         fmt('hud.budget', (S.eff.maxActive || 0), (S.config.budget || 1000)) + '\n' +
-        fmt('hud.canvas', R.size, (Math.round(S.t * 60) % frameCount()));
+        fmt('hud.canvas', R.size, currentFrame());
     }
     setScrub();
   }
 
   /* ---------- 预览主循环 ---------- */
-  let lastTs = 0;
+  let lastTs = 0, nextDraw = 0;
   function loop(ts) {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, (ts - lastTs) / 1000 || 0);
     lastTs = ts;
     if (document.hidden) return;
     /* FPS 统计 */
-    S.frames++; S.fpsT += dt;
+    S.fpsT += dt;
     if (S.fpsT >= 0.5) { S.fps = Math.round(S.frames / S.fpsT); S.frames = 0; S.fpsT = 0; }
 
     if (S.playing) {
       S.t += dt * S.speed;
       const D = currentDuration();
-      if (S.t >= D) S.t %= D;      // 预览始终循环（含一次性效果），便于调参
+      if (S.t >= D) {
+        S.t %= D;      // 预览始终循环（含一次性效果），便于调参
+        if (!S.stageOn) playSfx();
+      }
     }
     const advancingStage = S.stageOn && S.stageT >= 0;
     if (advancingStage) {
       S.stageT += dt * S.speed;
       const starts = STAGE.attackStarts(S.stageMode);
       const end = starts[starts.length - 1] + STAGE.WINDUP + Math.max(STAGE.RECOVER + 0.6, currentDuration());
-      if (S.stageT > end) S.stageT = -1;
+      if (S.stageT > end) { S.stageT = -1; S.stageSfxMask = 0; }
     }
-    if (S.playing || advancingStage || previewDirty) renderNow();
+    // 时间轴始终按实际时间推进。只限制绘制频率，拖动、步进、参数更新立即响应。
+    if (previewDirty || (advancingStage && S.stageT < 0) || ((S.playing || advancingStage) && ts + 0.5 >= nextDraw)) {
+      const interval = 1000 / previewFPS;
+      if (previewDirty || ts - nextDraw >= interval) nextDraw = ts;
+      nextDraw += interval;
+      S.frames++;
+      renderNow();
+    }
   }
 
   /* ---------- 导出 ---------- */
@@ -5046,13 +5727,125 @@ input[type="range"] { touch-action: pan-y; }
   $('exp-sheet').onclick = () => runExport('sheet', { maxPage: +$('sheet-maxpage').value, padding: +$('sheet-pad').value });
   $('exp-recipe').onclick = () => runExport('recipe', { note: $('recipe-input').value.slice(0, 120) });
 
+  /* ---------- 分享链接 (#r=<base64url>) 与配方 JSON 导入 ---------- */
+  function toBase64Url(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function fromBase64Url(b64) {
+    let s = b64.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    const bin = atob(s);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true, () => copyFallback(text));
+    }
+    return Promise.resolve(copyFallback(text));
+  }
+  function copyFallback(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function applyRecipeJSON(json, toastKey, recordUndo) {
+    const parsed = PF.recipeFromJSON(json);
+    if (!parsed.ok) throw new Error(parsed.errors.join('; '));
+    const cfg = parsed.config;
+    const eff = cfg.items ? PF.makeCombo(cfg) : PF.makeEffect(cfg);
+    if (recordUndo) pushUndo();
+    S.config = cfg;
+    S.locks = {};
+    hideVariantCompare();
+    if (cfg.items) syncComboSlotsFromConfig(cfg);
+    if (typeof json.note === 'string' && json.note) $('recipe-input').value = json.note;
+    buildEffect(eff, 0);
+    buildParams();
+    buildGrid();
+    buildComboUI();
+    updateNameplate();
+    if (toastKey) toast(T(toastKey));
+    return true;
+  }
+  function loadSharedHash(onBoot) {
+    const hash = location.hash || '';
+    const m = hash.match(/^#r=([A-Za-z0-9\-_]+)$/);
+    if (!m) return false;
+    try {
+      const text = fromBase64Url(m[1]);
+      if (text.length > 200000) throw new Error('Too large');
+      const json = JSON.parse(text);
+      return applyRecipeJSON(json, 'toast.shareLoadOk', !onBoot);
+    } catch (e) {
+      toast(T('toast.shareLoadFail'), true);
+      return false;
+    }
+  }
+  $('exp-share').onclick = () => {
+    const cfg = JSON.parse(JSON.stringify(S.config));
+    cfg.canvasSize = S.eff ? S.eff.canvasSize : +$('canvas-size').value;
+    const recipe = PF.recipeToJSON(cfg, $('recipe-input').value.slice(0, 120));
+    const encoded = toBase64Url(JSON.stringify(recipe));
+    const hash = '#r=' + encoded;
+    try { history.replaceState(null, '', hash); } catch (e) { /* 忽略 file:// 限制 */ }
+    const url = location.href.split('#')[0] + hash;
+    copyText(url).then(ok => toast(T(ok ? 'toast.shareCopied' : 'toast.shareHashOnly')));
+  };
+  $('imp-recipe').onclick = () => $('imp-recipe-file').click();
+  $('imp-recipe-file').onchange = e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 2000000) { toast(T('toast.importFail') + 'File too large', true); return; }
+    const read = file.text ? file.text() : new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(new Error('Read error'));
+      fr.readAsText(file);
+    });
+    read.then(text => {
+      const json = JSON.parse(text);
+      applyRecipeJSON(json, 'toast.importOk', true);
+      playSfx();
+    }).catch(err => {
+      toast(T('toast.importFail') + (err && err.message ? err.message : err), true);
+    });
+  };
+  window.addEventListener('hashchange', () => { loadSharedHash(false); });
+
   /* ---------- 键盘 ---------- */
   window.addEventListener('keydown', e => {
+    const isTextField = e.target.closest('input[type="text"], input[type="number"], textarea') || e.target.isContentEditable;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyZ') {
+      if (isTextField) return;
+      e.preventDefault();
+      $('btn-undo').click();
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target.closest('input, textarea, select, button, summary') || e.target.isContentEditable) return;
     if (e.code === 'Space') { e.preventDefault(); $('btn-play').click(); }
     else if (e.code === 'ArrowLeft') $('btn-prev').click();
     else if (e.code === 'ArrowRight') $('btn-next').click();
     else if (e.code === 'KeyV') $('btn-variant').click();
+    else if (e.code === 'KeyR') $('btn-restart').click();
+    else if (e.code === 'KeyP') $('btn-poster').click();
+    else if (e.code === 'KeyD') $('btn-dice').click();
+    else if (e.code === 'KeyT') $('btn-stage-play').click();
   });
 
   /* ---------- 语言切换 ---------- */
@@ -5074,10 +5867,13 @@ input[type="range"] { touch-action: pan-y; }
     buildComboUI();
     renderFavs();
     updateNameplate();
+    updateSfxButton();
+    if (variantCompareItems) renderVariantCompare(true);
   });
 
-  /* ---------- 启动：打开即播 ---------- */
+  /* ---------- 启动：打开即播（若 URL 含 #r= 分享配方则优先加载） ---------- */
   I18N.apply();
+  updateSfxButton();
   buildCats();
   buildGrid();
   buildParams();
@@ -5086,7 +5882,9 @@ input[type="range"] { touch-action: pan-y; }
   updateNameplate();
   $('seed').value = S.config.seed;
   $('loop-tgl').checked = S.config.loop;
-  if (buildEffect()) {
+  if (loadSharedHash(true)) {
+    S.t = 0; S.playing = true;
+  } else if (buildEffect()) {
     /* 打开即播：直接进入完整爆炸 */
     S.t = 0; S.playing = true;
   }

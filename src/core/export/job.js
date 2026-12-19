@@ -184,6 +184,7 @@
       const padding = Math.max(0, Math.min(32, job.padding === undefined ? 2 : job.padding | 0));
       const maxPage = Math.max(256, Math.min(8192, job.maxPage === undefined ? 4096 : job.maxPage | 0));
       const cell = size;
+      if (cell > maxPage) throw new RangeError('Sprite sheet page is smaller than one frame');
       const step = cell + padding;
       const cols = Math.max(1, Math.floor((maxPage - padding) / step));
       const rows = cols;
@@ -192,16 +193,15 @@
       const zip = new ZIP.ZipWriter();
       const frameRects = [];   // {index,page,x,y,w,h,timeSec,anchor}
       const pageMeta = [];
-      /* 实际页宽 = cols*step ≤ maxPage：页缓冲按真实尺寸预分配（旧实现按 maxPage²
-       * 多留出最大 10~15% 死空间），blit 以 pageW 为行距，编码字节不变 */
+      /* 短动画只分配实际使用的行，保留原有页宽、坐标和透明间隔。 */
       const pageW = Math.min(maxPage, cols * step);
-      const compOutPage = new Uint8ClampedArray(pageW * pageW * 4); // 单页缓冲复用
-      const clearPage = compOutPage.fill.bind(compOutPage, 0);
+      const pageH = Math.min(maxPage, Math.ceil(Math.min(total, perPage) / cols) * step);
+      const compOutPage = new Uint8ClampedArray(pageW * pageH * 4);
       let page = 0, idxInPage = 0;
       for (let k = 0; k < total; k++) {
         if (shouldCancel()) return { kind, cancelled: true, done: k, pages };
         await yieldMacrotask();
-        if (idxInPage === 0) clearPage();
+        if (idxInPage === 0 && page > 0) compOutPage.fill(0);
         compOut = renderFrameRGBA(eff, k, R, compOut);
         const col = idxInPage % cols, row = (idxInPage / cols) | 0;
         const px = col * step, py = row * step;
@@ -216,7 +216,7 @@
         if (idxInPage === perPage || k === total - 1) {
           const usedRows = row + 1;
           /* 页宽 = cols*step，页高 = usedRows*step（单元格内含 padding 间隙） */
-          const pw = Math.min(maxPage, cols * step);
+          const pw = pageW;
           const ph = Math.min(maxPage, usedRows * step);
           const png = await PNG.encodePNG(compOutPage, pw, ph);
           const fn = name + '_sheet_' + String(page).padStart(2, '0') + '.png';

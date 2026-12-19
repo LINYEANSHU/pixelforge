@@ -1,49 +1,30 @@
-[English](README.md) · **简体中文**
+[English](README.md) · **简体中文** · [MIT](LICENSE) · [CI](https://github.com/LINYEANSHU/pixelforge/actions/workflows/ci.yml)
 
-# PixelForge · 像素特效工厂
+[![PixelForge 像素特效工厂，用种子 7 生成的六张特效帧](assets/readme/effects.png)](https://linyeanshu.github.io/pixelforge/)
 
-离线制作像素游戏特效：挑选模板、调整配方，在同一条确定性时间轴上预览并导出透明素材。
+**[▶ 打开像素特效工厂](https://linyeanshu.github.io/pixelforge/)**　 ·　 [离线单文件](dist/pixelforge-standalone.html)　 ·　 [Windows x64 v1.0.0](https://github.com/LINYEANSHU/pixelforge/releases/download/windows-v1.0.0/pixelforge-windows-x64.zip)
 
-<img src="assets/readme/hero.svg" width="100%" alt="PixelForge · 像素特效工厂">
+## 魔法炸开的哪一帧最适合做命中特效？
 
-<p align="center">
-  <a href="https://linyeanshu.github.io/pixelforge/"><img src="https://img.shields.io/badge/%E2%96%B6%20%E5%9C%A8%E7%BA%BF%E4%BD%93%E9%AA%8C-Live%20Demo-0ea5e9?style=for-the-badge" alt="在线打开 PixelForge"></a>
-</p>
+选「魔法爆炸」，按 `P` 停在推荐的封面帧。把时间轴往前或往后拖几格。你喜欢最初的白光，还是白光散开后留下的那圈冲击波？
 
-> **浏览器即点即玩（无需安装）：** [https://linyeanshu.github.io/pixelforge/](https://linyeanshu.github.io/pixelforge/)
+- **做一张图**，点「单帧 PNG」保留透明背景。
+- **放进游戏**，先用二连击预览检查节奏，再导出精灵表和每帧坐标。
+- **让朋友接着做**，复制配方链接，或导出配方 JSON。参数、种子和帧号相同，就能复现同一画面。
 
+![PixelForge 模板库、时间轴预览和素材导出](assets/readme/windows-desktop.webp)
 
-[![CI](https://github.com/LINYEANSHU/pixelforge/actions/workflows/ci.yml/badge.svg)](https://github.com/LINYEANSHU/pixelforge/actions/workflows/ci.yml)
-[![MIT](https://img.shields.io/badge/license-MIT-54775a.svg)](LICENSE)
+## 把整个编辑器装进素材文件夹
 
-## Windows 桌面版
+在[离线单文件](dist/pixelforge-standalone.html)页面点 GitHub 的「Download raw file」，下载后用浏览器打开。模板和脚本全部在这一个文件里。Windows 压缩包是较早版本，请完整解压后启动 `PixelForge.exe`。
 
-**[下载 Windows x64 便携版（ZIP）](https://github.com/LINYEANSHU/pixelforge/releases/download/windows-v1.0.0/pixelforge-windows-x64.zip)**
+电脑较慢时可以打开 30 FPS 省电预览，导出仍按 60 FPS 采样。短循环会缓存已绘制的画面，超出缓存预算的片段按需计算。
 
-完整解压 ZIP，再双击应用文件夹中的 `PixelForge.exe`。打开后选择一个模板，暂停并拖动时间轴，点击「单帧 PNG」导出透明素材。
-
-<img src="assets/readme/windows-desktop.webp" width="100%" alt="PixelForge Windows 桌面版的模板库、烈焰爆裂预览和导出面板">
-
-<details>
-<summary>展开浏览器的桌面和手机界面</summary>
-
-<img src="assets/readme/current-desktop.png" width="100%" alt="PixelForge 浏览器版的桌面编辑界面">
-
-<img src="assets/readme/current-mobile.png" width="390" alt="PixelForge 浏览器版的手机编辑界面">
-
-</details>
-
-## 浏览器版
-
-需要 Node.js 18+，无需安装依赖：
+需要后台导出时，安装 Node.js 18 或更新版本，在仓库目录执行下面的命令，再打开 [localhost:8347](http://127.0.0.1:8347/)。
 
 ```sh
 node server.js 8347
 ```
-
-访问 `http://127.0.0.1:8347`。Windows 也可双击 `启动PixelForge.bat`；直接打开 `index.html` 或 [单文件版本](dist/pixelforge-standalone.html) 可离线使用。自动启动使用隔离的浏览器配置并禁用 GPU；主预览采用 CPU 光栅化。
-
-首次使用：选择一个模板 → 调整强度、时长或色板 → 暂停并拖动时间轴 → 导出单帧 PNG。
 
 ## 从配方到素材
 
@@ -75,7 +56,7 @@ node --test tests/project.test.cjs
 node build.cjs
 ```
 
-现有套件 18 项通过，覆盖确定性、预览/导出像素一致、透明通道、分页、配方往返、取消和长循环。`build.cjs` 重建单文件版本。最近交互验证包含手机预览、字段同步及实际 PNG 下载；没有把特定机器帧率当作通用性能承诺。
+测试覆盖确定性、透明通道、跨页、取消和像素一致性。在含历史的仓库运行 `node tests/raster-bench.cjs 2822ff3`，可分别比较首次渲染和缓存回放。修改编辑器后记得重新生成单文件。
 
 在 Windows x64 上使用 Node.js 24，从仓库根目录运行 [`node desktop/build.cjs`](desktop/build.cjs) 可重新打包桌面版，产物位于 `desktop/dist/`。
 
